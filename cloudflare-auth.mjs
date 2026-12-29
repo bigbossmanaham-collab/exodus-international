@@ -16,17 +16,48 @@ function authError(env,reason='service'){return redirect(originOf(env)+'/?auth_e
 async function session(req,env){const token=readCookie(req,authCookie);if(!token||!env.DB)return null;return env.DB.prepare('SELECT provider,provider_user_id,email,name FROM auth_sessions WHERE token_hash=? AND expires_at>?').bind(await shaHex(token),Date.now()).first()}
 const adminUser=(user,env)=>Boolean(user&&env.ADMIN_EMAIL&&user.email.toLowerCase()===String(env.ADMIN_EMAIL).trim().toLowerCase());
 async function revoke(req,env){const token=readCookie(req,authCookie);if(token&&env.DB)await env.DB.prepare('DELETE FROM auth_sessions WHERE token_hash=?').bind(await shaHex(token)).run()}
-async function providerFetch(url,options){const control=new AbortController(),timer=setTimeout(()=>control.abort(),12000);try{const res=await fetch(url,{...options,redirect:'error',signal:control.signal});let data;try{data=await res.json()}catch{throw new OAuthFailure('provider')}if(!res.ok)throw new OAuthFailure(res.status===401||data?.error==='invalid_client'||data?.error==='incorrect_client_credentials'?'credentials':'provider');return data}catch(e){if(e instanceof OAuthFailure)throw e;throw new OAuthFailure('network')}finally{clearTimeout(timer)}}
-async function exchange(env,p,code,verifier){const c=providerConfig(env,p);const token=await providerFetch(c.token,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','accept':'application/json'},body:new URLSearchParams({client_id:c.id,client_secret:c.secret,code,code_verifier:verifier,redirect_uri:callback(env,p),grant_type:'authorization_code'}).toString()});
- if(typeof token.access_token!=='string'||!token.access_token||token.error)throw new OAuthFailure(token.error==='invalid_client'||token.error==='incorrect_client_credentials'?'credentials':'provider');
+// Logs use constant labels only. Never log the error message, provider body, URL, code or token.
+function transportClass(e){
+ const m=String(e?.message||'').toLowerCase();
+ if(e?.name==='AbortError'||e?.name==='TimeoutError'||/timed? ?out|deadline/.test(m))return 'timeout';
+ if(/redirect/.test(m))return 'redirect';
+ if(/dns|resolve host|name resolution/.test(m))return 'dns';
+ if(/tls|ssl|certificate/.test(m))return 'tls';
+ if(/blocked|forbidden|not allowed|denied|disallowed/.test(m))return 'blocked';
+ if(/connection reset|connection lost|connection refused|socket|network/.test(m))return 'connection';
+ if(/subrequest|limit exceeded|too many requests/.test(m))return 'limit';
+ if(/not a function|not defined|not implemented|unsupported/.test(m))return 'runtime';
+ if(/invalid|malformed/.test(m))return 'invalid';
+ if(/internal error/.test(m))return 'internal';
+ return e?.name==='TypeError'?'type-error':'other';
+}
+async function providerFetch(url,options,step){
+ const control=new AbortController(),timer=setTimeout(()=>control.abort(),12000);
+ try{
+  // Never follow redirects with OAuth credentials or bearer authentication.
+  const res=await fetch(url,{...options,redirect:'manual',signal:control.signal});
+  if(res.status>=300&&res.status<400){console.error('EXODUS_OAUTH',{step,reason:'unexpected-redirect',status:res.status});throw new OAuthFailure('provider')}
+  let data;
+  try{data=await res.json()}catch{console.error('EXODUS_OAUTH',{step,reason:'non-json-response',status:res.status});throw new OAuthFailure('provider')}
+  if(!res.ok){const reason=res.status===401||data?.error==='invalid_client'||data?.error==='incorrect_client_credentials'?'credentials':'provider';console.error('EXODUS_OAUTH',{step,reason,status:res.status});throw new OAuthFailure(reason)}
+  if(!data||typeof data!=='object'){console.error('EXODUS_OAUTH',{step,reason:'unexpected-response',status:res.status});throw new OAuthFailure('provider')}
+  console.info('EXODUS_OAUTH',{step,reason:'response-ok',status:res.status});return data;
+ }catch(e){
+  if(e instanceof OAuthFailure)throw e;
+  console.error('EXODUS_OAUTH',{step,reason:'transport-failure',classification:transportClass(e)});
+  throw new OAuthFailure('network')
+ }finally{clearTimeout(timer)}
+}
+async function exchange(env,p,code,verifier){const c=providerConfig(env,p);const token=await providerFetch(c.token,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','accept':'application/json','user-agent':'EXODUS-International-OAuth'},body:new URLSearchParams({client_id:c.id,client_secret:c.secret,code,code_verifier:verifier,redirect_uri:callback(env,p),grant_type:'authorization_code'}).toString()},p+'-token');
+ if(typeof token.access_token!=='string'||!token.access_token||token.error){const reason=token.error==='invalid_client'||token.error==='incorrect_client_credentials'?'credentials':'provider';console.error('EXODUS_OAUTH',{step:p+'-token',reason:'token-rejected',category:reason});throw new OAuthFailure(reason)}
  const headers={Authorization:'Bearer '+token.access_token,Accept:'application/json','User-Agent':'EXODUS-International-OAuth'};
  if(p==='google'){
-  const u=await providerFetch('https://openidconnect.googleapis.com/v1/userinfo',{headers});
+  const u=await providerFetch('https://openidconnect.googleapis.com/v1/userinfo',{headers},'google-userinfo');
   if(u.email_verified!==true||typeof u.sub!=='string'||!validEmail(u.email||''))throw new OAuthFailure('identity');
   return {id:u.sub,email:u.email.toLowerCase(),name:trim(u.name,120)||u.email};
  }
- const u=await providerFetch('https://api.github.com/user',{headers});
- const emails=await providerFetch('https://api.github.com/user/emails',{headers});
+ const u=await providerFetch('https://api.github.com/user',{headers},'github-user');
+ const emails=await providerFetch('https://api.github.com/user/emails',{headers},'github-emails');
  const email=Array.isArray(emails)&&emails.find(e=>e.primary===true&&e.verified===true&&validEmail(e.email||''))?.email;
  if(!Number.isSafeInteger(u.id)||!email)throw new OAuthFailure('identity');
  return {id:String(u.id),email:email.toLowerCase(),name:trim(u.name,120)||trim(u.login,120)||email};
@@ -68,7 +99,7 @@ async function finishOAuth(req,env,p,u){
 async function authRoute(req,env,u){
  if(u.origin!==originOf(env))return json({error:'Use the official website address.'},400);
  const match=u.pathname.match(/^\/auth\/(google|github)(\/callback)?$/);
- if(match&&req.method==='GET')try{return match[2]?await finishOAuth(req,env,match[1],u):await startOAuth(req,env,match[1])}catch(e){return authError(env,e instanceof OAuthFailure?e.reason:e instanceof HttpError&&e.status===429?'limit':'service')}
+ if(match&&req.method==='GET')try{return match[2]?await finishOAuth(req,env,match[1],u):await startOAuth(req,env,match[1])}catch(e){const reason=e instanceof OAuthFailure?e.reason:e instanceof HttpError&&e.status===429?'limit':'service';console.warn('EXODUS_OAUTH',{step:match[1]+(match[2]?'-callback':'-start'),reason});return authError(env,reason)}
  if(u.pathname==='/auth/session'&&req.method==='GET'){const user=await session(req,env);return json({user:user?{name:user.name,email:user.email,provider:user.provider,admin:adminUser(user,env)}:null,providers:{google:providerReady(env,'google'),github:providerReady(env,'github')}})}
  if(u.pathname==='/auth/logout'&&req.method==='POST'){
   if(req.headers.get('origin')!==u.origin)return json({error:'Cross-origin request denied'},403);

@@ -43,6 +43,19 @@ for(const p of ['google','github']){
  assert.equal((await request('/auth/logout',{method:'POST',headers:{...headers,origin}})).status,204);
  assert.equal((await json('/auth/session',{headers})).user,null);
 }
+// Ensure transport failures surface a safe, useful diagnostic without sensitive material.
+const logs=[], savedError=console.error, savedWarn=console.warn;
+try{
+ console.error=(...args)=>logs.push(args);console.warn=(...args)=>logs.push(args);
+ globalThis.fetch=async()=>{throw new TypeError('Network connection lost: sensitive-test-value')};
+ const begin=await request('/auth/google'),target=new URL(begin.headers.get('location'));
+ const reply=await request('/auth/google/callback?state='+target.searchParams.get('state')+'&code=private-test-code',{headers:{cookie:asCookie(begin,'__Host-exodus_oauth')}});
+ assert.match(reply.headers.get('location'),/auth_error=network/);
+ assert.match(JSON.stringify(logs),/transport-failure/);
+ assert.match(JSON.stringify(logs),/google-token/);
+ assert.match(JSON.stringify(logs),/connection/);
+ assert.doesNotMatch(JSON.stringify(logs),/sensitive-test-value|private-test-code|mock-google-secret/);
+}finally{console.error=savedError;console.warn=savedWarn;}
 globalThis.fetch=realFetch;
 assert.equal((await request('/api/requests',{method:'POST',headers:{'content-type':'application/json',origin},body:JSON.stringify({kind:'quote',name:'QA',email:'qa@example.invalid',company:'Test',country:'Ghana',division:'Sports',product:'Football',quantity:'10',message:'Test only'})})).status,201);
 console.log('PASS: assets, catalogue, D1-schema simulation, both mocked OAuth flows, single-use state, session logout, admin anti-spoofing, quote persistence.');

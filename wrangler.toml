@@ -19,3 +19,12 @@ SITE_ORIGIN = "https://exodus-international.bigbossmanaham.workers.dev"
 binding = "DB"
 database_name = "exodus-international"
 database_id = "4c570a17-97d3-486a-85b8-c0bd6960cd77"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
