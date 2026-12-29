@@ -1,0 +1,158 @@
+# Cutting & dissecting
+Scalpel handle no. 3|Scalpel|A precision handle for compatible small surgical blades.
+Scalpel handle no. 3 long|Scalpel|Extended handle option for professional surgical instrument procurement.
+Scalpel handle no. 4|Scalpel|Handle format for compatible larger surgical blades.
+Scalpel handle no. 7|Scalpel|Slim handle format for specialist clinical use.
+Scalpel blade no. 10|Scalpel|A curved cutting blade for compatible handles.
+Scalpel blade no. 11|Scalpel|Pointed blade pattern for specialist cutting tasks.
+Scalpel blade no. 12|Scalpel|Hook-shaped blade pattern for specified specialist uses.
+Scalpel blade no. 15|Scalpel|Small curved blade format for precision clinical applications.
+Scalpel blade no. 20|Scalpel|Larger cutting blade format; compatibility must be confirmed.
+Scalpel blade no. 21|Scalpel|Large curved blade pattern.
+Scalpel blade no. 22|Scalpel|Larger curved blade pattern for clinical procurement.
+Scalpel blade no. 23|Scalpel|Specialist larger blade pattern.
+Scalpel blade no. 24|Scalpel|Large blade pattern for compatible handles.
+Scalpel blade no. 25|Scalpel|Specialist blade format; request supplier specifications.
+Mayo scissors (straight)|Mayo scissors|Sturdy scissors for cutting clinical materials as specified.
+Mayo scissors (curved)|Mayo scissors|Curved surgical scissors for professional tissue-related tasks.
+Metzenbaum scissors|Metzenbaum scissors|Fine dissection scissors for specialist clinical use.
+Iris scissors|Iris scissors|Small, precise scissors for delicate specialist tasks.
+Tenotomy scissors|Tenotomy scissors|Fine scissors for delicate dissection.
+Jorgenson scissors|Surgical scissors|Specialist curved scissors for clinical instrument sets.
+Potts scissors|Potts scissors|Angled scissors used in specialist vascular instrument sets.
+Westcott scissors|Westcott scissors|Fine spring scissors used in specialist ophthalmic sets.
+Lister bandage scissors|Bandage scissors|Offset scissors designed for clinical dressing materials.
+Suture scissors|Surgical scissors|Scissors for specified suture-related clinical tasks.
+Monopolar electrosurgical unit|Electrosurgery|Clinical energy equipment for cutting and coagulation.
+Bipolar diathermy unit|Electrosurgery|Clinical bipolar energy equipment for controlled specialist use.
+Harmonic scalpel|Harmonic scalpel|Ultrasonic energy equipment for specialist surgical applications.
+K-wire cutter|Kirschner wire|Orthopaedic instrument for specified wire-cutting tasks.
+Pin cutter|Bone cutter|Specialty device for compatible pins.
+Wire cutter|Wire cutter|Specialist cutting tool for compatible surgical wire.
+# Grasping & tissue forceps
+Adson forceps (plain)|Adson forceps|Fine thumb forceps for grasping as specified.
+Adson-Brown forceps|Adson forceps|Multi-tooth forceps pattern for specialist grasping.
+Adson bipolar forceps|Bipolar forceps|Specialist forceps format for compatible energy equipment.
+DeBakey forceps|DeBakey forceps|Fine tissue forceps commonly associated with vascular sets.
+Gerald forceps|Forceps|Fine forceps for precision clinical instrument sets.
+Gillies tissue forceps|Forceps|Specialist tissue-grasping forceps.
+Rat-tooth forceps|Forceps|Toothed thumb forceps for specified grasping tasks.
+Russian tissue forceps|Forceps|Tissue-grasping forceps with a distinctive tip pattern.
+Allis tissue forceps|Allis clamp|Ratcheted grasping instrument for professional clinical sets.
+Babcock forceps|Babcock forceps|Rounded grasping instrument for specified delicate clinical uses.
+Duval forceps|Duval forceps|Broad-ended tissue grasper for specialist sets.
+Lane tissue forceps|Forceps|Specialist ratcheted grasping instrument.
+Littlewood forceps|Forceps|Tissue-holding instrument pattern.
+Doyen intestinal forceps|Doyen intestinal clamp|Specialist intestinal instrument for professional procurement.
+Rampley sponge-holding forceps|Sponge forceps|Holds sponges and clinical materials as specified.
+Cheatle transfer forceps|Cheatle forceps|Transfer forceps for clinical instrument handling.
+Desjardin forceps|Forceps|Specialty retrieval instrument.
+Randall stone forceps|Forceps|Specialist retrieval forceps.
+Backhaus towel clamp|Towel clamp|Ratcheted clip used for specified draping materials.
+Jones towel clamp|Towel clamp|Spring-action towel clip format.
+Doyen cross-action towel clamp|Towel clamp|Cross-action draping instrument pattern.
+Perforating towel clip|Towel clamp|Toothed clip for specified surgical draping tasks.
+# Clamps & hemostats
+Mosquito hemostat|Hemostat|Fine clamp used in clinical hemostatic instrument sets.
+Crile hemostat|Hemostat|Ratcheted clamp pattern for hemostatic tasks.
+Kelly hemostatic forceps|Hemostat|Common clamp pattern with serrated jaws.
+Rochester-Pean clamp|Hemostat|Heavy clamp pattern for specialist clinical sets.
+Kocher clamp|Kocher clamp|Toothed clamp design for specified tissue-grasping tasks.
+Mixter clamp|Hemostat|Angled clamp pattern for specialist sets.
+Right-angle clamp|Hemostat|Angled instrument for professional clinical use.
+Carmalt clamp|Hemostat|Heavy ratcheted clamp pattern.
+Dunhill clamp|Hemostat|Fine hemostatic clamp pattern.
+Sawtell clamp|Hemostat|Specialist hemostatic clamp design.
+Spencer Wells forceps|Spencer Wells forceps|Ratcheted forceps associated with hemostatic clinical tasks.
+Aortic cross-clamp|Aortic cross-clamp|Specialist cardiovascular clamp for professional procurement.
+Bulldog clamp|Bulldog clamp|Small spring clamp used in specialist vascular sets.
+Fogarty vascular clamp|Fogarty catheter|Specialist vascular equipment; exact pattern must be confirmed.
+Javid carotid clamp|Vascular clamp|Specialist clamp for vascular instrument sets.
+Right-angle colon clamp|Intestinal clamp|Angled intestinal clamp pattern.
+# Retractors & exposure
+Army-Navy retractor|Army-Navy retractor|Double-ended handheld retractor pattern.
+Richardson retractor|Richardson retractor|Handheld exposure instrument for clinical sets.
+Deaver retractor|Deaver retractor|Broad curved handheld retractor.
+Langenbeck retractor|Langenbeck retractor|Handheld retractor with angled blade.
+Senn retractor|Senn retractor|Double-ended fine retraction instrument.
+Ribbon retractor|Retractor (medical)|Malleable ribbon-shaped exposure instrument.
+Morris retractor|Retractor (medical)|Specialist deep exposure retractor pattern.
+Morice retractor|Retractor (medical)|Specialty retractor; request exact pattern and dimensions.
+Malleable retractor|Retractor (medical)|Flexible retractor form.
+Hooklet retractor|Retractor (medical)|Fine hooked retraction instrument.
+Rake retractor|Retractor (medical)|Multi-prong retraction instrument.
+Weitlaner retractor|Weitlaner retractor|Self-retaining exposure instrument with ratchet.
+Gelpi retractor|Gelpi retractor|Self-retaining retractor with specialist tip design.
+Alm retractor|Retractor (medical)|Small self-retaining retractor pattern.
+Balfour retractor|Balfour retractor|Self-retaining abdominal exposure frame.
+Norfolk & Norwich retractor|Retractor (medical)|Self-retaining exposure frame pattern.
+Travers retractor|Retractor (medical)|Specialist self-retaining retractor.
+Bookwalter system|Bookwalter retractor|Table-mounted specialist retraction system.
+Nasal speculum|Speculum (medical)|Specialist examination instrument for clinical visualization.
+Weighted vaginal speculum|Speculum (medical)|Specialist OB/GYN examination instrument.
+Sims vaginal speculum|Sims' speculum|Specialist examination instrument pattern.
+Davis mouth gag|Mouth gag|Specialist clinical exposure device.
+# Needle holders, closure & suction
+Mayo-Hegar needle holder|Mayo-Hegar needle holder|Ratcheted needle-holding instrument for clinical closure sets.
+Olsen-Hegar needle holder|Olsen-Hegar needle holder|Combined needle-holding and cutting instrument pattern.
+Castroviejo needle holder|Castroviejo needle holder|Fine spring-action needle holder for specialist work.
+Ryder needle holder|Needle holder|Specialist needle-holding instrument pattern.
+Crile-Wood needle holder|Needle holder|Precision needle holder for professional closure sets.
+Mathieu needle holder|Needle holder|Palm-grip needle holder pattern.
+Heaney needle holder|Needle holder|Specialty angled needle holder.
+Webster needle holder|Needle holder|Fine needle holder pattern.
+Gillies needle holder|Needle holder|Specialty combined instrument form.
+Hemoclip applier|Surgical clip|Instrument for compatible clinical clips.
+Surgical stapler|Surgical staple|Closure equipment for specialist clinical applications.
+Skin clip applier|Surgical staple|Closure instrument; match clip compatibility.
+Ligation clip applier|Surgical clip|Specialist clip application equipment.
+Yankauer suction tip|Yankauer suction tip|Rigid suction instrument for clinical fluid management.
+Frazier suction tip|Suction (medicine)|Fine suction-tip pattern for specialist sets.
+Ferguson-Frazier suction tip|Suction (medicine)|Specialty narrow suction instrument.
+Poole suction tip|Poole suction|Clinical suction instrument for specified fluid management.
+Suction-irrigator|Surgical suction|Compatible suction and irrigation equipment for clinical teams.
+# Orthopaedic & neurological
+Oscillating bone saw|Bone saw|Powered specialist bone-cutting equipment.
+Sagittal bone saw|Bone saw|Specialist powered bone saw format.
+Surgical drill|Surgical drill|Specialist powered drilling equipment for clinical sets.
+Surgical reamer|Reamer|Specialist bone-shaping equipment for specified clinical uses.
+Kirschner wire (K-wire)|Kirschner wire|Orthopaedic fixation component; exact specifications required.
+Orthopaedic screw|Bone screw|Specialist fixation implant component.
+Orthopaedic plate|Internal fixation|Specialist fixation implant system component.
+Depth gauge|Depth gauge|Measurement instrument for specified clinical fixation sets.
+Surgical caliper|Calipers|Precision measuring instrument for clinical sets.
+Cobb periosteal elevator|Periosteal elevator|Specialist elevation instrument pattern.
+Freer periosteal elevator|Freer elevator|Fine specialist elevation instrument.
+Alexander periosteal elevator|Periosteal elevator|Specialist elevator pattern.
+Hoke osteotome|Osteotome|Specialist bone-shaping instrument.
+Surgical chisel|Osteotome|Orthopaedic shaping instrument.
+Surgical gouge|Gouge|Curved specialist shaping instrument.
+Bone curette|Curette|Specialist instrument for controlled scraping tasks.
+Putti rasp|Bone rasp|Specialist bone-shaping file pattern.
+Doyen rib rasp|Bone rasp|Specialist rib instrument pattern.
+Double-action bone cutter|Bone cutter|Ratcheted or compound-action bone-cutting instrument.
+Sauerbruch rongeur|Rongeur|Specialist bone-shaping instrument pattern.
+Double-action rongeur|Rongeur|Compound-action specialist instrument.
+Kerrison punch|Kerrison rongeur|Specialist bone-punch instrument.
+Spurling punch|Rongeur|Specialist instrument pattern; confirm exact type.
+Love punch|Rongeur|Specialist instrument pattern for clinical sets.
+Nerve hook|Nerve hook|Fine specialist neurological instrument.
+Penfield dissector no. 1|Penfield dissector|Specialist neurological dissection instrument pattern.
+Penfield dissector no. 2|Penfield dissector|Numbered specialist instrument variant.
+Penfield dissector no. 3|Penfield dissector|Numbered specialist instrument variant.
+Penfield dissector no. 4|Penfield dissector|Numbered specialist instrument variant.
+Dural elevator|Periosteal elevator|Specialist neurological elevation instrument.
+# Endoscopic, OB/GYN & robotic
+Trocar|Trocar|Specialist access instrument for minimally invasive equipment sets.
+Rigid endoscope|Endoscope|Rigid optical visualization equipment.
+Flexible endoscope|Endoscope|Flexible visualization equipment for specialist clinical applications.
+Cystoscope|Cystoscopy|Specialist endoscopic visualization equipment.
+Arthroscope|Arthroscopy|Specialist visualization equipment for joint procedures.
+Ureteral stent|Ureteric stent|Specialist implant component used in urology.
+Uterine sound|Uterine sound|Specialist OB/GYN instrument.
+Bladder sound|Sound (medical instrument)|Specialist urological instrument.
+Uterine manipulator|Uterine manipulator|Specialist OB/GYN instrument system.
+Tenaculum|Tenaculum|Specialty grasping instrument for professional clinical sets.
+Volsella|Volsella|Specialty grasping forceps pattern.
+Robotic surgical console|Robot-assisted surgery|Specialist clinical platform designed for compatible systems.
+Articulating laparoscopic instrument|Laparoscopy|Specialist minimally invasive instrument with articulated design.
