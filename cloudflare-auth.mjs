@@ -1,0 +1,86 @@
+// OAuth is performed on the Worker; no client secrets or access tokens are returned to the browser.
+const authCookie='__Host-exodus_session', stateCookie='__Host-exodus_oauth';
+const originOf=env=>env.SITE_ORIGIN||'https://exodus-international.bigbossmanaham.workers.dev';
+const randomToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+async function shaHex(value){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),x=>x.toString(16).padStart(2,'0')).join('')}
+async function pkceChallenge(value){return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')}
+function readCookie(req,name){const v=(req.headers.get('cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(name+'='))?.slice(name.length+1);return /^[a-f0-9]{64}$/.test(v||'')?v:null}
+const cookie=(name,value,maxAge)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+maxAge;
+const providerConfig=(env,p)=>p==='google'?{id:env.GOOGLE_CLIENT_ID,secret:env.GOOGLE_CLIENT_SECRET,authorize:'https://accounts.google.com/o/oauth2/v2/auth',token:'https://oauth2.googleapis.com/token',scope:'openid email profile'}:p==='github'?{id:env.GITHUB_CLIENT_ID,secret:env.GITHUB_CLIENT_SECRET,authorize:'https://github.com/login/oauth/authorize',token:'https://github.com/login/oauth/access_token',scope:'read:user user:email'}:null;
+const providerReady=(env,p)=>Boolean(env.DB&&providerConfig(env,p)?.id&&providerConfig(env,p)?.secret);
+const callback=(env,p)=>originOf(env)+'/auth/'+p+'/callback';
+const authHeaders=()=>new Headers({'cache-control':'no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff'});
+function redirect(location,cookies=[]){const h=authHeaders();h.set('location',location);for(const c of cookies)h.append('set-cookie',c);return new Response(null,{status:303,headers:h})}
+function authError(env){return redirect(originOf(env)+'/?auth_error=1#account',[cookie(stateCookie,'',0)])}
+async function session(req,env){const token=readCookie(req,authCookie);if(!token||!env.DB)return null;return env.DB.prepare('SELECT provider,provider_user_id,email,name FROM auth_sessions WHERE token_hash=? AND expires_at>?').bind(await shaHex(token),Date.now()).first()}
+const adminUser=(user,env)=>Boolean(user&&env.ADMIN_EMAIL&&user.email.toLowerCase()===String(env.ADMIN_EMAIL).trim().toLowerCase());
+async function revoke(req,env){const token=readCookie(req,authCookie);if(token&&env.DB)await env.DB.prepare('DELETE FROM auth_sessions WHERE token_hash=?').bind(await shaHex(token)).run()}
+async function providerFetch(url,options){const res=await fetch(url,{...options,redirect:'error',signal:AbortSignal.timeout(12000)});if(!res.ok)throw new Error('OAuth provider request failed');return res.json()}
+async function exchange(env,p,code,verifier){const c=providerConfig(env,p);const token=await providerFetch(c.token,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','accept':'application/json'},body:new URLSearchParams({client_id:c.id,client_secret:c.secret,code,code_verifier:verifier,redirect_uri:callback(env,p),grant_type:'authorization_code'})});
+ if(typeof token.access_token!=='string'||!token.access_token||token.error)throw new Error('Token exchange failed');
+ const headers={Authorization:'Bearer '+token.access_token,Accept:'application/json','User-Agent':'EXODUS-International-OAuth'};
+ if(p==='google'){
+  const u=await providerFetch('https://openidconnect.googleapis.com/v1/userinfo',{headers});
+  if(u.email_verified!==true||typeof u.sub!=='string'||!validEmail(u.email||''))throw new Error('Verified email required');
+  return {id:u.sub,email:u.email.toLowerCase(),name:trim(u.name,120)||u.email};
+ }
+ const u=await providerFetch('https://api.github.com/user',{headers});
+ const emails=await providerFetch('https://api.github.com/user/emails',{headers});
+ const email=Array.isArray(emails)&&emails.find(e=>e.primary===true&&e.verified===true&&validEmail(e.email||''))?.email;
+ if(!Number.isSafeInteger(u.id)||!email)throw new Error('Verified email required');
+ return {id:String(u.id),email:email.toLowerCase(),name:trim(u.name,120)||trim(u.login,120)||email};
+}
+async function startOAuth(req,env,p){
+ if(!providerReady(env,p))return authError(env);
+ await rateLimit(req,env,'oauth-start',20);
+ const state=randomToken(),verifier=randomToken(),now=Date.now();
+ await env.DB.prepare('DELETE FROM oauth_states WHERE expires_at<=?').bind(now).run();
+ await env.DB.prepare('INSERT INTO oauth_states(state_hash,provider,verifier,expires_at) VALUES (?,?,?,?)').bind(await shaHex(state),p,verifier,now+600000).run();
+ const c=providerConfig(env,p),u=new URL(c.authorize);const params={client_id:c.id,redirect_uri:callback(env,p),scope:c.scope,state,response_type:'code',code_challenge:await pkceChallenge(verifier),code_challenge_method:'S256'};
+ for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
+ return redirect(u.toString(),[cookie(stateCookie,state,600)]);
+}
+async function finishOAuth(req,env,p,u){
+ if(!providerReady(env,p))return authError(env);
+ const state=u.searchParams.get('state'),code=u.searchParams.get('code'),browserState=readCookie(req,stateCookie);
+ if(!state||state!==browserState||!code||code.length>2000||u.searchParams.has('error'))return authError(env);
+ const saved=await env.DB.prepare('DELETE FROM oauth_states WHERE state_hash=? AND provider=? AND expires_at>? RETURNING verifier').bind(await shaHex(state),p,Date.now()).first();
+ if(!saved)return authError(env);
+ const user=await exchange(env,p,code,saved.verifier);
+ await revoke(req,env);
+ const token=randomToken(),now=Date.now(),ttl=7*24*60*60;
+ await env.DB.prepare('DELETE FROM auth_sessions WHERE expires_at<=?').bind(now).run();
+ await env.DB.prepare('INSERT INTO auth_sessions(token_hash,provider,provider_user_id,email,name,expires_at) VALUES (?,?,?,?,?,?)').bind(await shaHex(token),p,user.id,user.email,user.name,now+ttl*1000).run();
+ return redirect(originOf(env)+'/#account',[cookie(authCookie,token,ttl),cookie(stateCookie,'',0)]);
+}
+async function authRoute(req,env,u){
+ if(u.origin!==originOf(env))return json({error:'Use the official website address.'},400);
+ const match=u.pathname.match(/^\/auth\/(google|github)(\/callback)?$/);
+ if(match&&req.method==='GET')try{return match[2]?await finishOAuth(req,env,match[1],u):await startOAuth(req,env,match[1])}catch{return authError(env)}
+ if(u.pathname==='/auth/session'&&req.method==='GET'){const user=await session(req,env);return json({user:user?{name:user.name,email:user.email,provider:user.provider,admin:adminUser(user,env)}:null,providers:{google:providerReady(env,'google'),github:providerReady(env,'github')}})}
+ if(u.pathname==='/auth/logout'&&req.method==='POST'){
+  if(req.headers.get('origin')!==u.origin)return json({error:'Cross-origin request denied'},403);
+  await revoke(req,env);const h=authHeaders();h.append('set-cookie',cookie(authCookie,'',0));return new Response(null,{status:204,headers:h});
+ }
+ return json({error:'Not found'},404);
+}
+export default {async fetch(req,env){
+ try{
+  const u=new URL(req.url);
+  if(u.pathname.startsWith('/auth/'))return await authRoute(req,env,u);
+  if(u.pathname.startsWith('/api/')){
+   // Never trust caller-supplied identity headers; construct them only from the server-side session.
+   const headers=new Headers(req.headers);headers.delete('oai-authenticated-user-id');headers.delete('oai-authenticated-user-email');headers.delete('authorization');
+   if(u.pathname.startsWith('/api/admin/')){
+    const user=await session(req,env);
+    if(!adminUser(user,env))return json({error:'Unauthorized'},403);
+    if(!['GET','HEAD'].includes(req.method)&&req.headers.get('origin')!==u.origin)return json({error:'Cross-origin request denied'},403);
+    headers.set('oai-authenticated-user-id',user.provider+':'+user.provider_user_id);
+    headers.set('oai-authenticated-user-email',user.email);
+   }
+   return await api(new Request(req,{headers}),env,u);
+  }
+  if(!['GET','HEAD'].includes(req.method))return json({error:'Method not allowed'},405);
+  return env.PUBLIC_ASSETS.fetch(req);
+ }catch(e){return json({error:e instanceof HttpError?e.message:'Service temporarily unavailable. Please try again.'},e instanceof HttpError?e.status:500)}
+}};
