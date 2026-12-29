@@ -1,0 +1,14 @@
+{
+  "name": "exodus-international",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/test.mjs",
+    "dev": "node --env-file-if-exists=.env scripts/dev.mjs",
+    "start": "npm run build && npm run dev",
+    "test:catalogue": "node scripts/catalogue-test.mjs",
+    "audit:photos": "node scripts/photo-audit.mjs"
+  }
+}
