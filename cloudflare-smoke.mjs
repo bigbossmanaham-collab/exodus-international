@@ -59,3 +59,38 @@ try{
 globalThis.fetch=realFetch;
 assert.equal((await request('/api/requests',{method:'POST',headers:{'content-type':'application/json',origin},body:JSON.stringify({kind:'quote',name:'QA',email:'qa@example.invalid',company:'Test',country:'Ghana',division:'Sports',product:'Football',quantity:'10',message:'Test only'})})).status,201);
 console.log('PASS: assets, catalogue, D1-schema simulation, both mocked OAuth flows, single-use state, session logout, admin anti-spoofing, quote persistence.');
+// Account history is restricted to the authenticated email, never a supplied query or header.
+// Firebase password login is mocked only; production must configure a Firebase API key.
+env.FIREBASE_API_KEY='mock-firebase';
+globalThis.fetch=async(url,options)=>{
+ const u=new URL(url),body=JSON.parse(options.body);
+ assert.equal(u.hostname,'identitytoolkit.googleapis.com');
+ if(u.pathname.endsWith(':signUp'))return Response.json({idToken:'mock-firebase-token'});
+ if(u.pathname.endsWith(':update'))return Response.json({idToken:'mock-firebase-token'});
+ if(u.pathname.endsWith(':sendOobCode'))return Response.json({email:'qa@example.invalid'});
+ if(u.pathname.endsWith(':signInWithPassword'))return Response.json({idToken:body.email==='qa@example.invalid'?'verified-token':body.email==='other@example.invalid'?'other-token':'unverified-token'});
+ if(u.pathname.endsWith(':lookup'))return Response.json({users:[{localId:'mock-'+body.idToken,email:body.idToken==='verified-token'?'qa@example.invalid':body.idToken==='other-token'?'other@example.invalid':'unverified@example.invalid',emailVerified:body.idToken!=='unverified-token',displayName:'QA'}]});
+ throw Error('Unexpected mock operation');
+};
+const post=(path,body,cookie)=>request(path,{method:'POST',headers:{'content-type':'application/json',origin,...(cookie?{cookie}:{})},body:JSON.stringify(body)});
+assert.equal((await request('/auth/orders')).status,401);
+assert.equal((await request('/auth/password/login',{method:'POST',headers:{'content-type':'application/json',origin:'https://other.invalid'},body:'{}'})).status,403);
+assert.equal((await post('/auth/password/register',{name:'QA',email:'qa@example.invalid',password:'mock-password-123'})).status,201);
+assert.equal((await post('/auth/password/login',{email:'unverified@example.invalid',password:'mock-password-123'})).status,403);
+const passwordLogin=await post('/auth/password/login',{email:'qa@example.invalid',password:'mock-password-123'});
+assert.equal(passwordLogin.status,200);
+const accountCookie=asCookie(passwordLogin,'__Host-exodus_session'),accountHeaders={cookie:accountCookie};
+assert.equal((await json('/auth/session',{headers:accountHeaders})).user.admin,false);
+const original=(await json('/auth/orders',{headers:accountHeaders})).records;
+assert.equal(original.length,1);
+const requestResult=await post('/api/requests',{kind:'quote',name:'QA',email:'other@example.invalid',company:'Test',country:'Ghana',division:'Sports',product:'Cricket ball',quantity:'10',message:'Test only'},accountCookie);
+assert.equal(requestResult.status,201);
+const ref=(await requestResult.json()).reference;
+assert.equal((await json('/auth/orders',{headers:accountHeaders})).records.length,2);
+assert.equal((await request('/auth/orders/'+ref,{headers:accountHeaders})).status,200);
+const otherLogin=await post('/auth/password/login',{email:'other@example.invalid',password:'mock-password-123'});
+const otherHeaders={cookie:asCookie(otherLogin,'__Host-exodus_session')};
+assert.equal((await json('/auth/orders?email=qa@example.invalid',{headers:otherHeaders})).records.length,0);
+assert.equal((await request('/auth/orders/'+ref,{headers:otherHeaders})).status,404);
+globalThis.fetch=realFetch;
+console.log('PASS: account history, enforced verified identity, cross-account isolation, password registration and verification (mocked).');

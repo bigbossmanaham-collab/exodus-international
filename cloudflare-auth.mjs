@@ -14,7 +14,7 @@ function redirect(location,cookies=[]){const h=authHeaders();h.set('location',lo
 class OAuthFailure extends Error{constructor(reason){super(reason);this.reason=reason}}
 function authError(env,reason='service'){return redirect(originOf(env)+'/?auth_error='+encodeURIComponent(reason)+'#account',[cookie(stateCookie,'',0)])}
 async function session(req,env){const token=readCookie(req,authCookie);if(!token||!env.DB)return null;return env.DB.prepare('SELECT provider,provider_user_id,email,name FROM auth_sessions WHERE token_hash=? AND expires_at>?').bind(await shaHex(token),Date.now()).first()}
-const adminUser=(user,env)=>Boolean(user&&env.ADMIN_EMAIL&&user.email.toLowerCase()===String(env.ADMIN_EMAIL).trim().toLowerCase());
+const adminUser=(user,env)=>Boolean(user&&['google','github'].includes(user.provider)&&env.ADMIN_EMAIL&&user.email.toLowerCase()===String(env.ADMIN_EMAIL).trim().toLowerCase());
 async function revoke(req,env){const token=readCookie(req,authCookie);if(token&&env.DB)await env.DB.prepare('DELETE FROM auth_sessions WHERE token_hash=?').bind(await shaHex(token)).run()}
 // Logs use constant labels only. Never log the error message, provider body, URL, code or token.
 function transportClass(e){
@@ -87,20 +87,79 @@ async function finishOAuth(req,env,p,u){
   if(Number(deleted.meta?.changes??deleted.changes)!==1)return authError(env,'state');
  }catch{throw new OAuthFailure('database-state')}
  const user=await exchange(env,p,code,saved.verifier);
- let token,ttl=7*24*60*60;
- try{
-  await revoke(req,env);
-  token=randomToken();const now=Date.now();
-  await env.DB.prepare('DELETE FROM auth_sessions WHERE expires_at<=?').bind(now).run();
-  await env.DB.prepare('INSERT INTO auth_sessions(token_hash,provider,provider_user_id,email,name,expires_at) VALUES (?,?,?,?,?,?)').bind(await shaHex(token),p,user.id,user.email,user.name,now+ttl*1000).run();
- }catch{throw new OAuthFailure('database-session')}
- return redirect(originOf(env)+'/#account',[cookie(authCookie,token,ttl),cookie(stateCookie,'',0)]);
+ try{return redirect(originOf(env)+'/#account',[await newSession(req,env,p,user),cookie(stateCookie,'',0)])}catch{throw new OAuthFailure('database-session')}
 }
+async function newSession(req,env,provider,user){
+ const ttl=7*24*60*60,token=randomToken(),now=Date.now();
+ await revoke(req,env);
+ await env.DB.prepare('DELETE FROM auth_sessions WHERE expires_at<=?').bind(now).run();
+ await env.DB.prepare('INSERT INTO auth_sessions(token_hash,provider,provider_user_id,email,name,expires_at) VALUES (?,?,?,?,?,?)').bind(await shaHex(token),provider,user.id,user.email,user.name,now+ttl*1000).run();
+ return cookie(authCookie,token,ttl);
+}
+// Managed password authentication: Firebase handles password storage and email verification.
+// Never retain Firebase tokens or passwords in the Worker database, response, or logs.
+const passwordReady=env=>Boolean(env.DB&&env.FIREBASE_API_KEY);
+async function firebase(env,operation,body){
+ const u=new URL('https://identitytoolkit.googleapis.com/v1/accounts:'+operation);
+ u.searchParams.set('key',env.FIREBASE_API_KEY);
+ const response=await fetch(u,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
+ if(!response.ok)throw new OAuthFailure('password-provider');
+ return response.json();
+}
+async function passwordRoute(req,env,u,mode){
+ if(!passwordReady(env))return json({error:'Email and password sign-in is not enabled yet. Please use Google or GitHub.'},503);
+ if(req.headers.get('origin')!==u.origin)return json({error:'Cross-origin request denied'},403);
+ await rateLimit(req,env,'password-'+mode,5);
+ const data=await getBody(req),email=trim(data.email,180).toLowerCase(),password=data.password,name=trim(data.name,100);
+ if(!validEmail(email)||(mode!=='reset'&&(typeof password!=='string'||password.length<12||password.length>128))||(mode==='register'&&!name))return json({error:'Enter a valid email and a password of 12–128 characters; registration also requires your name.'},400);
+ if(mode==='reset'){
+  try{await firebase(env,'sendOobCode',{requestType:'PASSWORD_RESET',email})}catch{}
+  return json({message:'If an account exists, check your inbox for a password reset link.'});
+ }
+ try{
+  const result=await firebase(env,mode==='register'?'signUp':'signInWithPassword',{email,password,returnSecureToken:true});
+  if(typeof result.idToken!=='string')throw new OAuthFailure('password-provider');
+  if(mode==='register'){
+   let idToken=result.idToken;
+   try{const update=await firebase(env,'update',{idToken,displayName:name,returnSecureToken:true});idToken=update.idToken||idToken}catch{}
+   try{await firebase(env,'sendOobCode',{requestType:'VERIFY_EMAIL',idToken})}catch{return json({message:'Account created. Sign in again to request your verification email.'},201)}
+   return json({message:'Account created. Open the verification email, then return here and sign in.'},201);
+  }
+  const profile=(await firebase(env,'lookup',{idToken:result.idToken})).users?.[0];
+  if(!profile||typeof profile.localId!=='string'||!validEmail(profile.email||'')||profile.email.toLowerCase()!==email)return json({error:'Unable to verify account.'},401);
+  if(profile.emailVerified!==true){
+   try{await firebase(env,'sendOobCode',{requestType:'VERIFY_EMAIL',idToken:result.idToken})}catch{}
+   return json({error:'Verify your email first. Check your inbox or spam folder, then try signing in.'},403);
+  }
+  const h=authHeaders();h.set('Content-Type','application/json');h.append('set-cookie',await newSession(req,env,'email',{id:profile.localId,email,name:trim(profile.displayName,120)||email}));
+  return new Response(JSON.stringify({ok:true}),{headers:h});
+ }catch{return json({error:mode==='register'?'Unable to create the account. Try signing in or use password reset.':'Unable to sign in. Check your email and password, then try again.'},400)}
+}
+async function accountOrders(req,env,u){
+ const user=await session(req,env);
+ if(!user)return json({error:'Sign in to view your orders.'},401);
+ if(u.pathname==='/auth/orders'){
+  let rows;
+  const fields='reference,kind,product,quantity,division,status,eta,carrier,created_at,updated_at';
+  if(supa(env))rows=await rest(env,'records',{query:{email:'eq.'+user.email,select:fields,order:'created_at.desc',limit:'100'}});
+  else rows=(await env.DB.prepare('SELECT '+fields+' FROM records WHERE email=? ORDER BY created_at DESC LIMIT 100').bind(user.email).all()).results;
+  return json({records:rows});
+ }
+ const ref=u.pathname.split('/').pop();
+ if(!/^EXD-[A-F0-9]{16}$/.test(ref))return json({error:'Invalid reference'},400);
+ const r=await getRecord(env,ref,user.email);
+ if(!r)return json({error:'Request not found'},404);
+ return json({record:{reference:r.reference,status:r.status,eta:r.eta,carrier:r.carrier,note:r.note,product:r.product,updated_at:r.updated_at,events:[{status:'Request received',created_at:r.created_at,eta:'',carrier:'',note:''},...await timeline(env,ref)]}});
+}
+
 async function authRoute(req,env,u){
  if(u.origin!==originOf(env))return json({error:'Use the official website address.'},400);
+ const passwordMatch=u.pathname.match(/^\/auth\/password\/(login|register|reset)$/);
+ if(passwordMatch&&req.method==='POST')return passwordRoute(req,env,u,passwordMatch[1]);
+ if(req.method==='GET'&&(u.pathname==='/auth/orders'||u.pathname.startsWith('/auth/orders/')))return accountOrders(req,env,u);
  const match=u.pathname.match(/^\/auth\/(google|github)(\/callback)?$/);
  if(match&&req.method==='GET')try{return match[2]?await finishOAuth(req,env,match[1],u):await startOAuth(req,env,match[1])}catch(e){const reason=e instanceof OAuthFailure?e.reason:e instanceof HttpError&&e.status===429?'limit':'service';console.warn('EXODUS_OAUTH',{step:match[1]+(match[2]?'-callback':'-start'),reason});return authError(env,reason)}
- if(u.pathname==='/auth/session'&&req.method==='GET'){const user=await session(req,env);return json({user:user?{name:user.name,email:user.email,provider:user.provider,admin:adminUser(user,env)}:null,providers:{google:providerReady(env,'google'),github:providerReady(env,'github')}})}
+ if(u.pathname==='/auth/session'&&req.method==='GET'){const user=await session(req,env);return json({user:user?{name:user.name,email:user.email,provider:user.provider,admin:adminUser(user,env)}:null,providers:{google:providerReady(env,'google'),github:providerReady(env,'github'),password:passwordReady(env)}})}
  if(u.pathname==='/auth/logout'&&req.method==='POST'){
   if(req.headers.get('origin')!==u.origin)return json({error:'Cross-origin request denied'},403);
   await revoke(req,env);const h=authHeaders();h.append('set-cookie',cookie(authCookie,'',0));return new Response(null,{status:204,headers:h});
@@ -121,7 +180,8 @@ export default {async fetch(req,env){
     headers.set('oai-authenticated-user-id',user.provider+':'+user.provider_user_id);
     headers.set('oai-authenticated-user-email',user.email);
    }
-   return await api(new Request(req,{headers}),env,u);
+   const user=u.pathname==='/api/requests'&&req.method==='POST'?await session(req,env):null;
+   return await api(new Request(req,{headers}),env,u,user);
   }
   if(!['GET','HEAD'].includes(req.method))return json({error:'Method not allowed'},405);
   return env.PUBLIC_ASSETS.fetch(req);

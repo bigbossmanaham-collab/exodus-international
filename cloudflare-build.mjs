@@ -27,7 +27,7 @@ html=html.replaceAll('/assets/brand.svg','/assets/exodus-emblem.png').replace('<
 await fs.writeFile(path.join(dist,'public','index.html'),html);
 for(const f of ['exodus-theme.css','exodus-account.js']) await fs.copyFile(f,path.join(dist,'public',f));
 let app=await fs.readFile(path.join(dist,'public','app.js'),'utf8');
-app=app.replace("else if(key==='admin')body=admin();","else if(key==='account')body=title('Your trade account','Welcome to EXODUS.','Sign in or create an account securely with Google or GitHub.')+'<section class=\"container form-section\"><div id=\"accountPanel\" class=\"panel\">Loading account…</div></section>';else if(key==='admin')body=admin();").replace('/signin-with-chatgpt?return_to=%2F%23admin','/#account');
+app=app.replace("else if(key==='admin')body=admin();","else if(key==='account')body=title('Your trade account','Welcome to EXODUS.','Sign in to view your quote requests, orders and shipment history.')+'<section class=\"container form-section\"><div id=\"accountPanel\" class=\"panel\">Loading account…</div></section>';else if(key==='admin')body=admin();").replace('/signin-with-chatgpt?return_to=%2F%23admin','/#account');
 await fs.writeFile(path.join(dist,'public','app.js'),app);
 let logo=await fs.readFile(path.join(dist,'public','assets','brand.svg'),'utf8');
 logo=logo.replaceAll('#0c1a2e','#123d2b').replaceAll('#050a12','#0a251a').replaceAll('#f4d79a','#f5e9d0').replaceAll('#c6a15b','#d7c4a3').replaceAll('#8a6a2e','#bda784');
