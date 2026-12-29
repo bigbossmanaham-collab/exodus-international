@@ -15,8 +15,7 @@ run_worker_first = ["/api/*", "/auth/*"]
 [vars]
 SITE_ORIGIN = "https://exodus-international.bigbossmanaham.workers.dev"
 
-# After creating the free D1 database, add the actual database ID:
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "exodus-international"
-# database_id = "REPLACE_WITH_YOUR_DATABASE_ID"
+[[d1_databases]]
+binding = "DB"
+database_name = "exodus-international"
+database_id = "4c570a17-97d3-486a-85b8-c0bd6960cd77"
