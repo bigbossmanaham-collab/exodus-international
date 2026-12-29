@@ -31,10 +31,16 @@ const products=[
 ].map(([id,division,name,category,image,imageNote,material,description,care,origin])=>({id,division,name,category,image,imageNote,material,description,care,origin}));
 const learning=[
 ['Foods','Farm to kitchen','The sourcing journey','Harvest, cleaning, grading, testing, packaging and shipment are distinct checkpoints. Request lot-specific documents and samples before committing to bulk quantities.'],
-['Foods','Recipe','Fragrant cumin & rice','Rinse rice, soften onion in oil, toast cumin briefly, add rice and water according to pack directions. Cook gently, rest covered, and fluff. Add salt to taste.'],
+['Foods','Recipe','Fragrant cumin & rice','Rinse rice, soften onion in oil, toast cumin briefly, add rice and water according to pack directions. Cook gently, rest covered, and fluff. Add salt to taste.','cumin-rice'],
 ['Foods','Recipe','Red chilli chicken karahi','Use your preferred karahi recipe, adding red chilli gradually to suit your taste. Cook chicken thoroughly and finish with fresh ginger, coriander and lemon.'],
 ['Medical','Procurement guide','Instrument documentation','Specify material, dimensions, intended use, manufacturer, lot or batch traceability and required regulatory documentation. Only qualified personnel should use surgical instruments.'],
-['Medical','First aid','Build your first-aid kit','Prepare sterile dressings, bandages, disposable gloves, adhesive tape and emergency contact details. Check expiration dates regularly. For serious injury or uncertainty, seek qualified medical assistance.'],
+['Medical','First aid','Build your first-aid kit','Prepare sterile dressings, bandages, disposable gloves, adhesive tape and emergency contact details. Check expiration dates regularly. For serious injury or uncertainty, seek qualified medical assistance.','first-aid',0],
 ['Sports','Buying guide','Team kits and sizing','Collect each athlete’s actual measurements, request the manufacturer size chart and sample before confirming a team order. Confirm fabric, artwork and fit by collection.'],
+['Foods','Recipe','Honey-sriracha glazed chicken','Sweet, spicy and tangy chicken with a simple glaze.','sriracha-chicken',14],
+['Foods','Recipe','Sriracha garlic noodles','A quick vegetable noodle dish with a touch of heat.','sriracha-noodles',15],
+['Foods','Recipe','Sweet & spicy peanut noodles','Creamy peanut sauce and sriracha over noodles.','peanut-noodles',15],
+['Sports','Inclusion','Every athlete belongs','Celebrating women and men in sports; equipment and apparel options for all athletes.','sport-together',12],
+['Medical','Storage','Keep supplies organized','Check sterile packaging, expiry dates and manufacturer storage requirements. Keep supplies clean, dry and accessible.'],
+['Foods','Storage','Preserving spice quality','Keep spices in sealed containers away from warmth, moisture and direct light. Follow labels and lot-specific documentation.'],
 ['Sports','Equipment care','Make gear last','Use sport-appropriate equipment, inspect for damage, follow care labels, and store clean, dry equipment in suitable conditions.']
 ];
