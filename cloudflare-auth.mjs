@@ -16,8 +16,8 @@ function authError(env,reason='service'){return redirect(originOf(env)+'/?auth_e
 async function session(req,env){const token=readCookie(req,authCookie);if(!token||!env.DB)return null;return env.DB.prepare('SELECT provider,provider_user_id,email,name FROM auth_sessions WHERE token_hash=? AND expires_at>?').bind(await shaHex(token),Date.now()).first()}
 const adminUser=(user,env)=>Boolean(user&&env.ADMIN_EMAIL&&user.email.toLowerCase()===String(env.ADMIN_EMAIL).trim().toLowerCase());
 async function revoke(req,env){const token=readCookie(req,authCookie);if(token&&env.DB)await env.DB.prepare('DELETE FROM auth_sessions WHERE token_hash=?').bind(await shaHex(token)).run()}
-async function providerFetch(url,options){const res=await fetch(url,{...options,redirect:'error',signal:AbortSignal.timeout(12000)});if(!res.ok)throw new OAuthFailure(res.status===401?'credentials':'provider');return res.json()}
-async function exchange(env,p,code,verifier){const c=providerConfig(env,p);const token=await providerFetch(c.token,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','accept':'application/json'},body:new URLSearchParams({client_id:c.id,client_secret:c.secret,code,code_verifier:verifier,redirect_uri:callback(env,p),grant_type:'authorization_code'})});
+async function providerFetch(url,options){const control=new AbortController(),timer=setTimeout(()=>control.abort(),12000);try{const res=await fetch(url,{...options,redirect:'error',signal:control.signal});let data;try{data=await res.json()}catch{throw new OAuthFailure('provider')}if(!res.ok)throw new OAuthFailure(res.status===401||data?.error==='invalid_client'||data?.error==='incorrect_client_credentials'?'credentials':'provider');return data}catch(e){if(e instanceof OAuthFailure)throw e;throw new OAuthFailure('network')}finally{clearTimeout(timer)}}
+async function exchange(env,p,code,verifier){const c=providerConfig(env,p);const token=await providerFetch(c.token,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','accept':'application/json'},body:new URLSearchParams({client_id:c.id,client_secret:c.secret,code,code_verifier:verifier,redirect_uri:callback(env,p),grant_type:'authorization_code'}).toString()});
  if(typeof token.access_token!=='string'||!token.access_token||token.error)throw new OAuthFailure(token.error==='invalid_client'||token.error==='incorrect_client_credentials'?'credentials':'provider');
  const headers={Authorization:'Bearer '+token.access_token,Accept:'application/json','User-Agent':'EXODUS-International-OAuth'};
  if(p==='google'){
@@ -46,13 +46,23 @@ async function finishOAuth(req,env,p,u){
  const state=u.searchParams.get('state'),code=u.searchParams.get('code'),browserState=readCookie(req,stateCookie);
  if(u.searchParams.has('error'))return authError(env,'cancelled');
  if(!state||state!==browserState||!code||code.length>2000)return authError(env,'state');
- const saved=await env.DB.prepare('DELETE FROM oauth_states WHERE state_hash=? AND provider=? AND expires_at>? RETURNING verifier').bind(await shaHex(state),p,Date.now()).first();
- if(!saved)return authError(env,'state');
+ let saved;
+ try{
+  const hash=await shaHex(state);
+  saved=await env.DB.prepare('SELECT verifier FROM oauth_states WHERE state_hash=? AND provider=? AND expires_at>?').bind(hash,p,Date.now()).first();
+  if(!saved)return authError(env,'state');
+  // Only the request that atomically deletes the single-use state may proceed.
+  const deleted=await env.DB.prepare('DELETE FROM oauth_states WHERE state_hash=? AND provider=? AND expires_at>?').bind(hash,p,Date.now()).run();
+  if(Number(deleted.meta?.changes??deleted.changes)!==1)return authError(env,'state');
+ }catch{throw new OAuthFailure('database-state')}
  const user=await exchange(env,p,code,saved.verifier);
- await revoke(req,env);
- const token=randomToken(),now=Date.now(),ttl=7*24*60*60;
- await env.DB.prepare('DELETE FROM auth_sessions WHERE expires_at<=?').bind(now).run();
- await env.DB.prepare('INSERT INTO auth_sessions(token_hash,provider,provider_user_id,email,name,expires_at) VALUES (?,?,?,?,?,?)').bind(await shaHex(token),p,user.id,user.email,user.name,now+ttl*1000).run();
+ let token,ttl=7*24*60*60;
+ try{
+  await revoke(req,env);
+  token=randomToken();const now=Date.now();
+  await env.DB.prepare('DELETE FROM auth_sessions WHERE expires_at<=?').bind(now).run();
+  await env.DB.prepare('INSERT INTO auth_sessions(token_hash,provider,provider_user_id,email,name,expires_at) VALUES (?,?,?,?,?,?)').bind(await shaHex(token),p,user.id,user.email,user.name,now+ttl*1000).run();
+ }catch{throw new OAuthFailure('database-session')}
  return redirect(originOf(env)+'/#account',[cookie(authCookie,token,ttl),cookie(stateCookie,'',0)]);
 }
 async function authRoute(req,env,u){
