@@ -11,27 +11,28 @@ const providerReady=(env,p)=>Boolean(env.DB&&providerConfig(env,p)?.id&&provider
 const callback=(env,p)=>originOf(env)+'/auth/'+p+'/callback';
 const authHeaders=()=>new Headers({'cache-control':'no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff'});
 function redirect(location,cookies=[]){const h=authHeaders();h.set('location',location);for(const c of cookies)h.append('set-cookie',c);return new Response(null,{status:303,headers:h})}
-function authError(env){return redirect(originOf(env)+'/?auth_error=1#account',[cookie(stateCookie,'',0)])}
+class OAuthFailure extends Error{constructor(reason){super(reason);this.reason=reason}}
+function authError(env,reason='service'){return redirect(originOf(env)+'/?auth_error='+encodeURIComponent(reason)+'#account',[cookie(stateCookie,'',0)])}
 async function session(req,env){const token=readCookie(req,authCookie);if(!token||!env.DB)return null;return env.DB.prepare('SELECT provider,provider_user_id,email,name FROM auth_sessions WHERE token_hash=? AND expires_at>?').bind(await shaHex(token),Date.now()).first()}
 const adminUser=(user,env)=>Boolean(user&&env.ADMIN_EMAIL&&user.email.toLowerCase()===String(env.ADMIN_EMAIL).trim().toLowerCase());
 async function revoke(req,env){const token=readCookie(req,authCookie);if(token&&env.DB)await env.DB.prepare('DELETE FROM auth_sessions WHERE token_hash=?').bind(await shaHex(token)).run()}
-async function providerFetch(url,options){const res=await fetch(url,{...options,redirect:'error',signal:AbortSignal.timeout(12000)});if(!res.ok)throw new Error('OAuth provider request failed');return res.json()}
+async function providerFetch(url,options){const res=await fetch(url,{...options,redirect:'error',signal:AbortSignal.timeout(12000)});if(!res.ok)throw new OAuthFailure(res.status===401?'credentials':'provider');return res.json()}
 async function exchange(env,p,code,verifier){const c=providerConfig(env,p);const token=await providerFetch(c.token,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','accept':'application/json'},body:new URLSearchParams({client_id:c.id,client_secret:c.secret,code,code_verifier:verifier,redirect_uri:callback(env,p),grant_type:'authorization_code'})});
- if(typeof token.access_token!=='string'||!token.access_token||token.error)throw new Error('Token exchange failed');
+ if(typeof token.access_token!=='string'||!token.access_token||token.error)throw new OAuthFailure(token.error==='invalid_client'||token.error==='incorrect_client_credentials'?'credentials':'provider');
  const headers={Authorization:'Bearer '+token.access_token,Accept:'application/json','User-Agent':'EXODUS-International-OAuth'};
  if(p==='google'){
   const u=await providerFetch('https://openidconnect.googleapis.com/v1/userinfo',{headers});
-  if(u.email_verified!==true||typeof u.sub!=='string'||!validEmail(u.email||''))throw new Error('Verified email required');
+  if(u.email_verified!==true||typeof u.sub!=='string'||!validEmail(u.email||''))throw new OAuthFailure('identity');
   return {id:u.sub,email:u.email.toLowerCase(),name:trim(u.name,120)||u.email};
  }
  const u=await providerFetch('https://api.github.com/user',{headers});
  const emails=await providerFetch('https://api.github.com/user/emails',{headers});
  const email=Array.isArray(emails)&&emails.find(e=>e.primary===true&&e.verified===true&&validEmail(e.email||''))?.email;
- if(!Number.isSafeInteger(u.id)||!email)throw new Error('Verified email required');
+ if(!Number.isSafeInteger(u.id)||!email)throw new OAuthFailure('identity');
  return {id:String(u.id),email:email.toLowerCase(),name:trim(u.name,120)||trim(u.login,120)||email};
 }
 async function startOAuth(req,env,p){
- if(!providerReady(env,p))return authError(env);
+ if(!providerReady(env,p))return authError(env,'configuration');
  await rateLimit(req,env,'oauth-start',20);
  const state=randomToken(),verifier=randomToken(),now=Date.now();
  await env.DB.prepare('DELETE FROM oauth_states WHERE expires_at<=?').bind(now).run();
@@ -41,11 +42,12 @@ async function startOAuth(req,env,p){
  return redirect(u.toString(),[cookie(stateCookie,state,600)]);
 }
 async function finishOAuth(req,env,p,u){
- if(!providerReady(env,p))return authError(env);
+ if(!providerReady(env,p))return authError(env,'configuration');
  const state=u.searchParams.get('state'),code=u.searchParams.get('code'),browserState=readCookie(req,stateCookie);
- if(!state||state!==browserState||!code||code.length>2000||u.searchParams.has('error'))return authError(env);
+ if(u.searchParams.has('error'))return authError(env,'cancelled');
+ if(!state||state!==browserState||!code||code.length>2000)return authError(env,'state');
  const saved=await env.DB.prepare('DELETE FROM oauth_states WHERE state_hash=? AND provider=? AND expires_at>? RETURNING verifier').bind(await shaHex(state),p,Date.now()).first();
- if(!saved)return authError(env);
+ if(!saved)return authError(env,'state');
  const user=await exchange(env,p,code,saved.verifier);
  await revoke(req,env);
  const token=randomToken(),now=Date.now(),ttl=7*24*60*60;
@@ -56,7 +58,7 @@ async function finishOAuth(req,env,p,u){
 async function authRoute(req,env,u){
  if(u.origin!==originOf(env))return json({error:'Use the official website address.'},400);
  const match=u.pathname.match(/^\/auth\/(google|github)(\/callback)?$/);
- if(match&&req.method==='GET')try{return match[2]?await finishOAuth(req,env,match[1],u):await startOAuth(req,env,match[1])}catch{return authError(env)}
+ if(match&&req.method==='GET')try{return match[2]?await finishOAuth(req,env,match[1],u):await startOAuth(req,env,match[1])}catch(e){return authError(env,e instanceof OAuthFailure?e.reason:e instanceof HttpError&&e.status===429?'limit':'service')}
  if(u.pathname==='/auth/session'&&req.method==='GET'){const user=await session(req,env);return json({user:user?{name:user.name,email:user.email,provider:user.provider,admin:adminUser(user,env)}:null,providers:{google:providerReady(env,'google'),github:providerReady(env,'github')}})}
  if(u.pathname==='/auth/logout'&&req.method==='POST'){
   if(req.headers.get('origin')!==u.origin)return json({error:'Cross-origin request denied'},403);
