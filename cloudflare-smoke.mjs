@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import worker from './dist/worker.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-function makeDB(){const db=new DatabaseSync(':memory:');for(const f of ['0000_records.sql','0001_shipment_indexes.sql','0002_oauth.sql'])db.exec(readFileSync(f,'utf8'));function prep(q){let vals=[];return{bind(...v){vals=v;return this},async first(){return db.prepare(q).get(...vals)||null},async run(){return db.prepare(q).run(...vals)},async all(){return {results:db.prepare(q).all(...vals)}}}}return {prepare:prep,async batch(list){db.exec('BEGIN');try{for(const q of list)await q.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}}}
+function makeDB(){const db=new DatabaseSync(':memory:');for(const f of ['0000_records.sql','0001_shipment_indexes.sql','0002_oauth.sql','0003_order_lifecycle.sql'])db.exec(readFileSync(f,'utf8'));function prep(q){let vals=[];return{bind(...v){vals=v;return this},async first(){return db.prepare(q).get(...vals)||null},async run(){return db.prepare(q).run(...vals)},async all(){return {results:db.prepare(q).all(...vals)}}}}return {prepare:prep,async batch(list){db.exec('BEGIN');try{const results=[];for(const q of list)results.push(await q.run());db.exec('COMMIT');return results}catch(e){db.exec('ROLLBACK');throw e}}}}
 
 import fs from 'node:fs/promises';
 const origin='https://exodus-international.bigbossmanaham.workers.dev';
@@ -94,3 +94,44 @@ assert.equal((await json('/auth/orders?email=qa@example.invalid',{headers:otherH
 assert.equal((await request('/auth/orders/'+ref,{headers:otherHeaders})).status,404);
 globalThis.fetch=realFetch;
 console.log('PASS: account history, enforced verified identity, cross-account isolation, password registration and verification (mocked).');
+
+// Actual order lifecycle: only a verified admin can advance one status at a time.
+globalThis.fetch=async(url,options)=>{
+ const u=new URL(url);
+ if(u.host==='oauth2.googleapis.com')return Response.json({access_token:'token'});
+ if(u.host==='openidconnect.googleapis.com')return Response.json({sub:'admin',email:'qa@example.invalid',email_verified:true,name:'Test Operator'});
+ throw Error('Unexpected mock');
+};
+const startOrderAdmin=await request('/auth/google'), targetOrderAdmin=new URL(startOrderAdmin.headers.get('location'));
+const adminSession=await request('/auth/google/callback?state='+targetOrderAdmin.searchParams.get('state')+'&code=mock',{headers:{cookie:asCookie(startOrderAdmin,'__Host-exodus_oauth')}});
+const adminCookie=asCookie(adminSession,'__Host-exodus_session');
+const order=await post('/api/requests',{kind:'order',name:'Buyer',email:'qa@example.invalid',company:'Test club',country:'Ghana',division:'Sports',product:'Women’s volleyball kits',quantity:'100',message:'Synthetic test'},accountCookie);
+assert.equal(order.status,201);
+const orderRef=(await order.json()).reference;
+const path='/api/admin/records/'+orderRef;
+const patch=(status,extra={},cookie=adminCookie)=>request(path,{method:'PATCH',headers:{cookie,origin,'Content-Type':'application/json'},body:JSON.stringify({status,carrier:'',eta:'',note:'Test event',...extra})});
+assert.equal((await patch('Delivered',{verified:true})).status,400);
+assert.equal((await patch('Awaiting confirmation',{},accountCookie)).status,403);
+assert.equal((await patch('Awaiting confirmation')).status,200);
+assert.equal((await patch('Payment verified')).status,400);
+assert.equal((await patch('Payment verified',{verified:true})).status,200);
+assert.equal((await patch('Confirmed',{verified:true})).status,200);
+assert.equal((await patch('Processing')).status,200);
+assert.equal((await patch('Dispatched',{verified:true})).status,400);
+assert.equal((await patch('Dispatched',{verified:true,carrier:'Test Carrier',tracking_number:'TEST-123',tracking_url:'javascript:alert(1)'})).status,400);
+assert.equal((await patch('Dispatched',{verified:true,carrier:'Test Carrier',tracking_number:'TEST-123',tracking_url:'https://example.invalid/track/TEST-123'})).status,200);
+const tracked=await post('/api/track',{reference:orderRef,email:'qa@example.invalid'});
+assert.equal(tracked.status,200);
+const details=(await tracked.json()).record;
+assert.equal(details.status,'Dispatched');
+assert.equal(details.tracking_number,'TEST-123');
+assert.equal(details.quantity,'100');
+assert.equal(details.country,'Ghana');
+assert.ok(details.dispatched_at);
+assert.equal(details.events.length,6);
+assert.equal((await request('/auth/orders/'+orderRef,{headers:otherHeaders})).status,404);
+assert.equal((await patch('In transit',{carrier:'Test Carrier',tracking_number:'TEST-123'})).status,200);
+assert.equal((await patch('Delivered',{carrier:'Test Carrier',tracking_number:'TEST-123'})).status,400);
+assert.equal((await patch('Delivered',{verified:true,carrier:'Test Carrier',tracking_number:'TEST-123'})).status,200);
+globalThis.fetch=realFetch;
+console.log('PASS: verified lifecycle, transition enforcement, shipment evidence and tracking privacy.');

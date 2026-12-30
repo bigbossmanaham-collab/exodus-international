@@ -149,7 +149,7 @@ async function accountOrders(req,env,u){
  if(!/^EXD-[A-F0-9]{16}$/.test(ref))return json({error:'Invalid reference'},400);
  const r=await getRecord(env,ref,user.email);
  if(!r)return json({error:'Request not found'},404);
- return json({record:{reference:r.reference,status:r.status,eta:r.eta,carrier:r.carrier,note:r.note,product:r.product,updated_at:r.updated_at,events:[{status:'Request received',created_at:r.created_at,eta:'',carrier:'',note:''},...await timeline(env,ref)]}});
+ return json({record:recordPayload(r,await timeline(env,ref))});
 }
 
 async function authRoute(req,env,u){
@@ -187,3 +187,4 @@ export default {async fetch(req,env){
   return env.PUBLIC_ASSETS.fetch(req);
  }catch(e){return json({error:e instanceof HttpError?e.message:'Service temporarily unavailable. Please try again.'},e instanceof HttpError?e.status:500)}
 }};
+

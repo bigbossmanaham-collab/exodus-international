@@ -8,7 +8,7 @@ const backend = await exists('worker/main.js') ? 'worker/main.js' : 'main.js';
 const dist = 'dist';
 await fs.rm(dist,{recursive:true,force:true});
 await fs.mkdir(path.join(dist,'public','assets'),{recursive:true});
-const publicFiles = ['index.html','app.js','catalogue.js','data.js','style.css','motion.js','motion.css'];
+const publicFiles = ['index.html','app.js','catalogue.js','data.js','style.css','motion.js','motion.css','trade-resources.js'];
 for(const name of publicFiles) await fs.copyFile(path.join(web,name),path.join(dist,'public',name));
 const assets = web === '.' ? '.' : path.join(web,'assets');
 for(const ent of await fs.readdir(assets,{withFileTypes:true})) {
@@ -39,3 +39,4 @@ for(const u of new Set([...localPhotos,'/assets/brand.svg','/assets/exodus-emble
 const imageOrigins=[...new Set(catalogue.flatMap(p=>[p.photo?.url,p.referencePhoto]).filter(Boolean).flatMap(u=>{try{const x=new URL(u);return x.protocol==='https:'?[x.origin]:[]}catch{return []}}))].join(' ');
 await fs.writeFile(path.join(dist,'public','_headers'),"/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: "+imageOrigins+"; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'\n");
 console.log('Prepared',catalogue.length,'catalogue records and', (await fs.readdir(path.join(dist,'public','assets'))).length,'local images.');
+

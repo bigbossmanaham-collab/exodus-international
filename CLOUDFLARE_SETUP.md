@@ -29,3 +29,7 @@ In the existing Worker Settings > Variables and Secrets, configure:
 - ADMIN_EMAIL (optional secret, verified email of authorized owner only; omit until you decide)
 
 Never commit actual secret values. The Account navigation links appear when their respective ID, secret, and D1 binding are present. Login uses expiring single-use OAuth states, PKCE, verified provider email, expiring hashed server-side session identifiers and Secure HttpOnly SameSite=Lax cookies. Admin access denies unauthenticated requests and ignores untrusted caller identity headers. Live OAuth cannot be validated until actual credentials and exact callback URLs are configured.
+
+
+## Release updates
+See [RELEASE_GUIDE.md](RELEASE_GUIDE.md) for the verified order lifecycle migration, customer acceptance checks and safe URL cutover.
