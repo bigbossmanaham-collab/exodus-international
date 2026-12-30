@@ -8,13 +8,16 @@ const indices=new Uint16Array(N*6),st=new Float32Array((N+1)*4);
 for(let i=0;i<=N;i++){let j=i*4;st.set([i/N,0,i/N,1],j);if(i<N){let a=i*2;indices.set([a,a+2,a+1,a+1,a+2,a+3],i*6)}}
 function strip(aspect,size,ratio,angleAt,z,tiltX=0,tiltY=0,offset=0){
  const verts=new Float32Array((N+1)*6),angles=new Float32Array((N+1)*2),h=1,halfW=aspect/2;
- let x=0,depth=z;const delta=halfW/N,cam=5.2;
+ let x=0,depth=z;const delta=halfW/N,cam=8.5;
  for(let i=0;i<=N;i++){
   const s=i/N,a=angleAt(s);if(i>0){let mid=angleAt((i-.5)/N);x+=Math.cos(mid)*delta;depth+=Math.sin(mid)*delta}
   for(let k=0;k<2;k++){let yy=(k-.5)*h,xx=x*Math.cos(tiltY)+depth*Math.sin(tiltY),zz=depth*Math.cos(tiltY)-x*Math.sin(tiltY);const y=yy*Math.cos(tiltX)-zz*Math.sin(tiltX),z2=zz*Math.cos(tiltX)+yy*Math.sin(tiltX),pers=cam/(cam-z2);let j=(i*2+k)*3;verts[j]=(xx+offset)*size*pers/ratio;verts[j+1]=y*size*pers;verts[j+2]=-.2*z2;angles[i*2+k]=a;}
  }
  return {verts,angles};
 }
+// Allow a larger spread at rest without cropping a sheet during its curl.
+function fitScale(aspect,ratio){return Math.min(1.9,1.94*ratio/aspect)}
+function containPages(pages){let extent=1;for(const p of pages){const v=p.geom.verts;for(let j=0;j<v.length;j+=3)extent=Math.max(extent,Math.abs(v[j])/.985,Math.abs(v[j+1])/.985)}if(extent>1)for(const p of pages){const v=p.geom.verts;for(let j=0;j<v.length;j+=3){v[j]/=extent;v[j+1]/=extent}}return pages}
 function nativeRenderer(canvas,textures){
  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});if(!gl)throw Error('WebGL unavailable');
  function shader(kind,src){let s=gl.createShader(kind);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
@@ -49,7 +52,7 @@ function mount(root){
  const makeCanvas=()=>{let c=document.createElement('canvas');c.className='atlas-canvas';c.setAttribute('aria-hidden','true');host.replaceChildren(c);return c};
  function paint(){tex=Array.from({length:total},(_,i)=>draw.drawSpread(document.createElement('canvas'),topic,i,aspect));if(engine)engine.upload(tex)}
  function chooseAspect(){return Math.round(Math.max(1.05,Math.min(1.75,.95*innerWidth/Math.max(1,innerHeight)))*20)/20}
- function fit(){const r=host.getBoundingClientRect();if(r.width<2||r.height<2)return;w=r.width;h=r.height;ratio=w/h;size=Math.min(1.67,1.83*ratio/aspect);const d=Math.min(2,devicePixelRatio||1);engine?.resize(Math.round(w*d),Math.round(h*d));render()}
+ function fit(){const r=host.getBoundingClientRect();if(r.width<2||r.height<2)return;w=r.width;h=r.height;ratio=w/h;size=fitScale(aspect,ratio);const d=Math.min(2,devicePixelRatio||1);engine?.resize(Math.round(w*d),Math.round(h*d));render()}
  function resize(){fit();clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{const a=chooseAspect();if(a!==aspect&&!disposed){aspect=a;paint();fit()}},220)}
  function setup(T){if(disposed||engine)return;aspect=chooseAspect();paint();canvas=makeCanvas();try{engine=T?threeRenderer(canvas,tex,T):nativeRenderer(canvas,tex)}catch{canvas=makeCanvas();try{engine=nativeRenderer(canvas,tex)}catch{canvas=makeCanvas();engine=canvasRenderer(canvas,tex)}}container.dataset.renderer=engine.type;fit();stage.classList.add('ready');sync()}
  function updateText(){prev.disabled=index===0&&!turn;next.disabled=index===total-1&&!turn;counter.textContent=String(index+1).padStart(2,'0')+' / '+String(total).padStart(2,'0');dots.forEach((d,i)=>{d.classList.toggle('active',i===index);d.setAttribute('aria-current',i===index?'page':'false')});links.hidden=index!==total-1;caption.textContent=index===total-1?'Sources & further reading':topic.body[index][0];caption.setAttribute('aria-live','polite');if(seen)hint.classList.add('dismissed');if(transcript){let q=transcript.querySelector('.atlas-transcript-current');if(q)q.textContent=index<topic.body.length?topic.body[index][0]+' — '+topic.body[index][1]:'Sources and further reading are listed below.'}}
@@ -66,7 +69,7 @@ function mount(root){
    const p=dir>0?t:1-t,base=angle+p*(Math.PI-angle*2),bend=.55*Math.sin(Math.PI*t)*dir;
    pages.push({geom:mesh(s=>Math.max(angle,Math.min(Math.PI-angle,base-bend*Math.pow(s,1.4))),.016),front:dir>0?index:to,back:dir>0?to:index,shade:0,moving:true});
   }
-  engine.draw(pages);
+  engine.draw(containPages(pages));
  }
  function tick(now){frame=0;if(disposed)return;let dirty=false;
   if(turn&&turn.anim){const a=turn.anim,z=clamp((now-a.start)/a.duration),k=ease(z);turn.t=a.from+(a.to-a.from)*k;dirty=true;if(z===1){const complete=a.to===1,dir=turn.dir;turn=null;if(complete){index+=dir;seen=true}updateText();if(complete&&index!==target)start(index<target?1:-1,true);else target=index}}
@@ -100,5 +103,5 @@ function mount(root){
  function dispose(){disposed=true;cancelAnimationFrame(frame);clearTimeout(resizeTimer);ro.disconnect();window.removeEventListener('resize',resize);engine?.dispose();host.replaceChildren()}
  active={dispose};return active;
 }
-window.ExodusTradeBook={mount,strip};
+window.ExodusTradeBook={mount,strip,fitScale,containPages};
 })();

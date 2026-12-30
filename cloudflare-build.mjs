@@ -23,7 +23,7 @@ const marker='export default {async fetch(req,env)';
 if(!backendCode.includes(marker)) throw new Error('Unexpected original backend entry point; review before changing');
 await fs.writeFile(path.join(dist,'worker.mjs'),'const CATALOGUE = '+JSON.stringify(catalogue)+';\n'+backendCode.slice(0,backendCode.indexOf(marker))+'\n'+await fs.readFile('cloudflare-auth.mjs','utf8'));
 let html=await fs.readFile(path.join(dist,'public','index.html'),'utf8');
-html=html.replaceAll('/assets/brand.svg','/assets/exodus-emblem.png').replace('</head>','<link rel="stylesheet" href="/exodus-theme.css"></head>').replace('<a class="headerquote" href="#quote">Request a quote</a>','<a class="headerquote" href="#account">Login or register</a>').replace('</body>','<script src="/exodus-account.js"></script></body>');
+html=html.replaceAll('/assets/brand.svg','/assets/exodus-emblem.png').replace('</head>','<link rel="stylesheet" href="/exodus-theme.css?v=20261230f"></head>').replace('<a class="headerquote" href="#quote">Request a quote</a>','<a class="headerquote" href="#account">Login or register</a>').replace('</body>','<script src="/exodus-account.js"></script></body>');
 await fs.writeFile(path.join(dist,'public','index.html'),html);
 for(const f of ['exodus-theme.css','exodus-account.js']) await fs.copyFile(f,path.join(dist,'public',f));
 let app=await fs.readFile(path.join(dist,'public','app.js'),'utf8');

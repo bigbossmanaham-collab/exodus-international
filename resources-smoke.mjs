@@ -39,3 +39,20 @@ for(const [w,h] of [[1440,900],[1280,720],[375,812]]){
   }
 }
 console.log('PASS: 48-segment curl geometry at desktop and phone aspect ratios.');
+
+assert.match(val('home()'),/class="hero home-hero"/);
+assert.match(val('home()'),/Waterfront skyline at dusk"><\/div><p class="hero-caption">Connecting markets, delivering opportunities/);
+assert.doesNotMatch(val('division("spices")'),/home-hero/);
+const {strip,fitScale,containPages}=bookContext.window.ExodusTradeBook;
+for(const [w,h] of [[1920,900],[1440,900],[1280,720],[375,812],[700,900]]){
+  const aspect=Math.round(Math.max(1.05,Math.min(1.75,.95*w/h))*20)/20;
+  const width=w>700?Math.min(w*.96,1640):w-14;
+  const height=w>700?Math.max(340,Math.min(h-215,940)):Math.max(255,Math.min(w-14,590));
+  const ratio=width/height, scale=fitScale(aspect,ratio);
+  assert.ok(scale>=Math.min(1.67,1.83*ratio/aspect));
+  for(const t of [0,.1,.25,.5,.75,.9,1]){
+    const pages=containPages([0.07,Math.PI-.07].map(a=>({geom:strip(aspect,scale,ratio,s=>a,0)})).concat([{geom:strip(aspect,scale,ratio,s=>Math.max(.07,Math.min(Math.PI-.07,.07+t*(Math.PI-.14)-.55*Math.sin(Math.PI*t)*Math.pow(s,1.4))),.016,.015,.0225)}]));
+    for(const p of pages)for(let j=0;j<p.geom.verts.length;j+=3){assert.ok(Math.abs(p.geom.verts[j])<=.98501);assert.ok(Math.abs(p.geom.verts[j+1])<=.98501)}
+  }
+}
+console.log('PASS: full-bleed hero markup, caption placement and larger book fit at five desktop/mobile sizes.');

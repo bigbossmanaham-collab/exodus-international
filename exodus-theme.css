@@ -110,3 +110,65 @@ body{background:#102f27}.sunset-sky{position:fixed;inset:0;overflow:hidden;point
 .page-title>p:last-child{max-width:650px}.hero .lede{max-width:34ch}.hero .hero-text h1{line-height:.98}
 @media(max-width:760px){.sunset-story{height:141svh}.sunset-story>.sunset-sticky-hero{top:var(--sunset-header,64px);min-height:calc(100svh - var(--sunset-header,64px));max-height:none;display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(240px,1fr)}.sunset-story .hero-text{padding:23px 5vw 23px}.sunset-story .hero-text h1{font-size:clamp(52px,12vw,73px)}.sunset-story .hero-visual{height:clamp(260px,45svh,420px);min-height:0}.sunset-story .hero .actions{gap:8px}.hero .lede{font-size:15px}.sunset-star{box-shadow:none}}
 @media(prefers-reduced-motion:reduce){.sunset-story{height:auto}.sunset-story>.sunset-sticky-hero{position:relative;top:0;max-height:none}.sunset-headline-change{animation:none}}
+
+/* Full-bleed homepage scene. The photograph and its atmosphere end with the
+   hero; only the original green site sections continue underneath. */
+.home-hero,.sunset-story>.home-hero.sunset-sticky-hero{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;
+  align-items:center;isolation:isolate;position:relative;overflow:hidden;
+  min-height:calc(100svh - var(--sunset-header,89px));height:auto;max-height:none;
+  background:#102f27;
+}
+.sunset-story>.home-hero.sunset-sticky-hero{position:sticky;top:var(--sunset-header,89px)}
+.sunset-story{height:auto;min-height:calc(max(100svh - var(--sunset-header,89px), 0px) + 54svh)}
+.home-hero .hero-visual,.sunset-story .home-hero .hero-visual{position:absolute;inset:0;width:100%;height:100%;min-height:0;z-index:0;pointer-events:none}
+.home-hero .hero-visual img,.sunset-story .home-hero .hero-visual img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:58% 50%;transform:none}
+.home-hero .hero-visual::after{
+  z-index:2;background:linear-gradient(90deg,rgba(5,30,23,.96) 0%,rgba(7,35,27,.90) 21%,rgba(8,34,26,.70) 43%,rgba(5,27,22,.26) 71%,rgba(5,26,23,.10) 100%),linear-gradient(0deg,rgba(5,21,17,.70),transparent 25%);
+}
+.home-hero .hero-text,.sunset-story .home-hero .hero-text{
+  width:min(960px,72vw);max-width:100%;padding:clamp(35px,7vh,76px) 3vw clamp(80px,10vh,108px) 4.5vw;z-index:3;
+}
+.home-hero .hero-text h1{font-size:clamp(67px,7.6vw,148px);max-width:11ch;text-shadow:0 3px 28px #031a1160}
+.home-hero .lede{color:#f4ecd7;text-shadow:0 2px 8px #02181188}
+.home-hero .btn.ghost{background:#0b2a2373;border-color:#f5e9d0a8;color:#fff4d8}
+.home-hero .btn.ghost:hover{background:#f5e9d0;color:#10392c}
+.home-hero>.hero-caption{
+  position:absolute;z-index:4;left:auto;right:clamp(20px,4.5vw,86px);bottom:clamp(20px,3.2vh,36px);
+  color:#fff3dc;text-align:right;max-width:calc(100% - 40px);font-size:clamp(10px,.96vw,13px);
+  line-height:1.4;letter-spacing:.12em;text-shadow:0 2px 12px #021811;
+  margin:0;padding:6px 0 6px 16px;border-right:0;overflow-wrap:anywhere;pointer-events:none;
+}
+/* Larger resting spreads, keeping clear room for the moving outer edge. */
+.atlas-reader{padding:clamp(18px,2.5vw,34px) max(10px,2vw) 28px}
+.atlas-top{max-width:1600px}
+.atlas-masthead h1{font-size:clamp(27px,3.7vw,47px)}
+.atlas-stage{height:clamp(340px,calc(100svh - 215px),940px);max-width:1640px;margin:7px auto 0}
+.atlas-shadow{width:87%;bottom:0}
+.atlas-sources,.atlas-transcript{max-width:1020px}
+@media(max-width:760px){
+  .sunset-story{min-height:calc(max(100svh - var(--sunset-header,64px),0px) + 38svh)}
+  .home-hero,.sunset-story>.home-hero.sunset-sticky-hero{min-height:calc(100svh - var(--sunset-header,64px))}
+  .sunset-story>.home-hero.sunset-sticky-hero{top:var(--sunset-header,64px)}
+  .home-hero .hero-visual img,.sunset-story .home-hero .hero-visual img{object-position:64% 50%}
+  .home-hero .hero-visual::after{background:linear-gradient(90deg,#071f1aa8,#071f1a2b),linear-gradient(0deg,#061f19e8 0%,#0a2a2194 48%,#102e251e 100%)}
+  .home-hero .hero-text,.sunset-story .home-hero .hero-text{width:100%;padding:42px 6vw 90px;align-self:center}
+  .home-hero .hero-text h1{font-size:clamp(49px,12.1vw,88px);max-width:11ch}
+  .home-hero .lede{font-size:16px;margin:22px 0 25px}
+  .home-hero>.hero-caption{right:6vw;left:6vw;bottom:23px;text-align:left;font-size:10px;padding-left:0;max-width:none}
+}
+@media(max-width:700px){
+  .atlas-reader{padding:14px 7px 24px}
+  .atlas-masthead h1{font-size:clamp(24px,6.7vw,34px)}
+  .atlas-stage{height:clamp(255px,calc(100vw - 14px),590px);min-height:0;margin-top:7px}
+}
+@media(max-height:600px) and (min-width:761px){
+  .home-hero .hero-text,.sunset-story .home-hero .hero-text{padding-top:24px;padding-bottom:60px}
+  .home-hero .hero-text h1{font-size:clamp(48px,13svh,88px)}
+  .home-hero .lede{margin:15px 0 18px}
+  .home-hero>.hero-caption{bottom:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .sunset-story{min-height:0;height:auto}
+  .sunset-story>.home-hero.sunset-sticky-hero{position:relative;top:0}
+}
