@@ -3,7 +3,7 @@ The existing GitHub upload flattened the original folders. This deployment adapt
 
 ## Build and deploy
 - Production Worker name: `exodus-international`
-- Public origin: `https://exodus-international.bigbossmanaham.workers.dev`
+- Public origin: `https://exodus-international.exodus-trade.workers.dev`
 - Set the Workers Builds build command to `npm run build` (or leave empty because Wrangler has its own build command).
 - Deploy command: `npx wrangler deploy`
 - Root directory: repository root.
@@ -15,10 +15,10 @@ The build puts only the public asset allowlist and the original image files into
 In the existing Cloudflare account, create/select a D1 database named `exodus-international` on the Free plan. **Do not create a second Worker.** Copy the database ID from the D1 dashboard and uncomment the D1 binding configuration in `wrangler.toml`, using the real ID. Because SQL is flattened, apply the three scripts in the D1 console in order: `0000_records.sql`, `0001_shipment_indexes.sql`, `0002_oauth.sql`. They are additive and use IF NOT EXISTS. Do not apply `001_records.sql`, which is for Supabase. Redeploy. Verify `/api/health` and test quote creation and tracking with synthetic data.
 
 ## Google OAuth
-Use Web application; origin `https://exodus-international.bigbossmanaham.workers.dev`; redirect URI `https://exodus-international.bigbossmanaham.workers.dev/auth/google/callback`. Add your own Google account as a test user until publishing the OAuth consent app. Rotate any previously exposed secret.
+Use Web application; origin `https://exodus-international.exodus-trade.workers.dev`; redirect URI `https://exodus-international.exodus-trade.workers.dev/auth/google/callback`. Add your own Google account as a test user until publishing the OAuth consent app. Rotate any previously exposed secret.
 
 ## GitHub OAuth app
-Homepage `https://exodus-international.bigbossmanaham.workers.dev`; authorization callback URL `https://exodus-international.bigbossmanaham.workers.dev/auth/github/callback`.
+Homepage `https://exodus-international.exodus-trade.workers.dev`; authorization callback URL `https://exodus-international.exodus-trade.workers.dev/auth/github/callback`.
 
 ## Runtime credentials
 In the existing Worker Settings > Variables and Secrets, configure:

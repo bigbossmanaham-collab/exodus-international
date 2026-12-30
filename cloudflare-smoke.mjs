@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 function makeDB(){const db=new DatabaseSync(':memory:');for(const f of ['0000_records.sql','0001_shipment_indexes.sql','0002_oauth.sql','0003_order_lifecycle.sql'])db.exec(readFileSync(f,'utf8'));function prep(q){let vals=[];return{bind(...v){vals=v;return this},async first(){return db.prepare(q).get(...vals)||null},async run(){return db.prepare(q).run(...vals)},async all(){return {results:db.prepare(q).all(...vals)}}}}return {prepare:prep,async batch(list){db.exec('BEGIN');try{const results=[];for(const q of list)results.push(await q.run());db.exec('COMMIT');return results}catch(e){db.exec('ROLLBACK');throw e}}}}
 
 import fs from 'node:fs/promises';
-const origin='https://exodus-international.bigbossmanaham.workers.dev';
+const origin='https://exodus-international.exodus-trade.workers.dev';
 const env={DB:makeDB(),SITE_ORIGIN:origin,GOOGLE_CLIENT_ID:'mock-google-id',GOOGLE_CLIENT_SECRET:'mock-google-secret',GITHUB_CLIENT_ID:'mock-github-id',GITHUB_CLIENT_SECRET:'mock-github-secret',ADMIN_EMAIL:'qa@example.invalid',PUBLIC_ASSETS:{fetch:async r=>new Response(await fs.readFile('dist/public'+(new URL(r.url).pathname==='/'?'/index.html':new URL(r.url).pathname)))}};
 const request=(p,o={})=>worker.fetch(new Request(origin+p,o),env);
 const asCookie=(r,name)=>r.headers.getSetCookie().find(c=>c.startsWith(name+'=')).split(';')[0];

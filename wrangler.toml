@@ -13,7 +13,7 @@ binding = "PUBLIC_ASSETS"
 run_worker_first = ["/api/*", "/auth/*"]
 
 [vars]
-SITE_ORIGIN = "https://exodus-international.bigbossmanaham.workers.dev"
+SITE_ORIGIN = "https://exodus-international.exodus-trade.workers.dev"
 
 [[d1_databases]]
 binding = "DB"

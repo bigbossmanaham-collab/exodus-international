@@ -1,6 +1,6 @@
 // OAuth is performed on the Worker; no client secrets or access tokens are returned to the browser.
 const authCookie='__Host-exodus_session', stateCookie='__Host-exodus_oauth';
-const originOf=env=>env.SITE_ORIGIN||'https://exodus-international.bigbossmanaham.workers.dev';
+const originOf=env=>env.SITE_ORIGIN||'https://exodus-international.exodus-trade.workers.dev';
 const randomToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
 async function shaHex(value){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),x=>x.toString(16).padStart(2,'0')).join('')}
 async function pkceChallenge(value){return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')}
