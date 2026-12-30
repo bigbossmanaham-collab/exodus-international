@@ -8,7 +8,7 @@ const backend = await exists('worker/main.js') ? 'worker/main.js' : 'main.js';
 const dist = 'dist';
 await fs.rm(dist,{recursive:true,force:true});
 await fs.mkdir(path.join(dist,'public','assets'),{recursive:true});
-const publicFiles = ['index.html','app.js','catalogue.js','data.js','style.css','motion.js','motion.css','trade-resources.js'];
+const publicFiles = ['index.html','app.js','catalogue.js','data.js','style.css','motion.js','motion.css','trade-resources.js','trade-book-draw.js','trade-book.js','sunset.js'];
 for(const name of publicFiles) await fs.copyFile(path.join(web,name),path.join(dist,'public',name));
 const assets = web === '.' ? '.' : path.join(web,'assets');
 for(const ent of await fs.readdir(assets,{withFileTypes:true})) {
@@ -37,6 +37,6 @@ const missing = [...new Set(localPhotos)].filter(u=>!/^\/assets\/[^/]+$/.test(u)
 if(missing.length) throw new Error('Unexpected nested image paths');
 for(const u of new Set([...localPhotos,'/assets/brand.svg','/assets/exodus-emblem.png'])) if(!await exists(path.join(dist,'public',u.slice(1)))) throw new Error('Missing local image: '+u);
 const imageOrigins=[...new Set(catalogue.flatMap(p=>[p.photo?.url,p.referencePhoto]).filter(Boolean).flatMap(u=>{try{const x=new URL(u);return x.protocol==='https:'?[x.origin]:[]}catch{return []}}))].join(' ');
-await fs.writeFile(path.join(dist,'public','_headers'),"/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: "+imageOrigins+"; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'\n");
+await fs.writeFile(path.join(dist,'public','_headers'),"/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: "+imageOrigins+"; connect-src 'self' https://cdn.jsdelivr.net; frame-ancestors 'self'; base-uri 'self'; form-action 'self'\n");
 console.log('Prepared',catalogue.length,'catalogue records and', (await fs.readdir(path.join(dist,'public','assets'))).length,'local images.');
 
