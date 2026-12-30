@@ -145,18 +145,24 @@ async function accountOrders(req,env,u){
   else rows=(await env.DB.prepare('SELECT '+fields+' FROM records WHERE email=? ORDER BY created_at DESC LIMIT 100').bind(user.email).all()).results;
   return json({records:rows});
  }
- const ref=u.pathname.split('/').pop();
+ const parts=u.pathname.split('/'),ref=parts[3];
  if(!/^EXD-[A-F0-9]{16}$/.test(ref))return json({error:'Invalid reference'},400);
  const r=await getRecord(env,ref,user.email);
  if(!r)return json({error:'Request not found'},404);
- return json({record:recordPayload(r,await timeline(env,ref))});
+ if(parts[4]==='receipt'&&req.method==='POST'){
+  if(req.headers.get('origin')!==u.origin)return json({error:'Cross-origin request denied'},403);
+  await rateLimit(req,env,'receipt:'+user.email,10);
+  return json({receipt:await confirmReceipt(env,r,user,await getBody(req))});
+ }
+ if(parts.length!==4||req.method!=='GET')return json({error:'Not found'},404);
+ return json({record:{...recordPayload(r,await timeline(env,ref)),...(r.kind==='order'?ownerExtras(env,r,await orderExtras(env,ref)):{})}});
 }
 
 async function authRoute(req,env,u){
  if(u.origin!==originOf(env))return json({error:'Use the official website address.'},400);
  const passwordMatch=u.pathname.match(/^\/auth\/password\/(login|register|reset)$/);
  if(passwordMatch&&req.method==='POST')return passwordRoute(req,env,u,passwordMatch[1]);
- if(req.method==='GET'&&(u.pathname==='/auth/orders'||u.pathname.startsWith('/auth/orders/')))return accountOrders(req,env,u);
+ if((req.method==='GET'&&(u.pathname==='/auth/orders'||/^\/auth\/orders\/EXD-[A-F0-9]{16}$/.test(u.pathname)))||(req.method==='POST'&&/^\/auth\/orders\/EXD-[A-F0-9]{16}\/receipt$/.test(u.pathname)))return accountOrders(req,env,u);
  const match=u.pathname.match(/^\/auth\/(google|github)(\/callback)?$/);
  if(match&&req.method==='GET')try{return match[2]?await finishOAuth(req,env,match[1],u):await startOAuth(req,env,match[1])}catch(e){const reason=e instanceof OAuthFailure?e.reason:e instanceof HttpError&&e.status===429?'limit':'service';console.warn('EXODUS_OAUTH',{step:match[1]+(match[2]?'-callback':'-start'),reason});return authError(env,reason)}
  if(u.pathname==='/auth/session'&&req.method==='GET'){const user=await session(req,env);return json({user:user?{name:user.name,email:user.email,provider:user.provider,admin:adminUser(user,env)}:null,providers:{google:providerReady(env,'google'),github:providerReady(env,'github'),password:passwordReady(env)}})}

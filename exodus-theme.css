@@ -31,3 +31,14 @@ input::placeholder,textarea::placeholder{color:#c7c2aa}
 
 /* Text-led resource pages: normal layout flow, no neighbouring-card overlap. */
 .resource-stack{display:grid;gap:64px}.resource-group{min-width:0}.resource-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px;align-items:stretch}.resource-card{display:flex;flex-direction:column;min-width:0;min-height:0;transform:none!important}.resource-card .detail-link,.resource-card .btn{margin-top:auto;align-self:flex-start}.resource-card h3{overflow-wrap:anywhere}.long-article{max-width:850px;margin-inline:auto}.long-article>section{padding:16px 0;border-bottom:1px solid rgba(237,224,193,.16)}.long-article h2{font-size:clamp(1.35rem,3vw,2rem);margin:18px 0 10px}.long-article li{margin:8px 0;line-height:1.65}.long-article ul,.long-article ol{padding-left:1.5rem}.resource-stack .actions,.long-article .actions{flex-wrap:wrap}.resource-stack .panel{min-width:0}.timeline{flex-wrap:wrap;gap:8px}.timeline .item{min-width:100px}.tracking-meta{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));margin-block:16px}.tracking-meta div{border:1px solid rgba(237,224,193,.2);padding:12px;overflow-wrap:anywhere}.tracking-meta dt{font-size:.8rem;opacity:.78}.tracking-meta dd{margin:4px 0 0}.status-review{display:flex;gap:10px;align-items:center;line-height:1.4}
+
+/* Signed-in invoice and customer receipt panels */
+.account-order-block,.order-desk-block{border:1px solid var(--edge);border-radius:5px;background:var(--paper);padding:clamp(16px,3vw,24px);margin-top:18px;min-width:0;overflow-wrap:anywhere}
+.account-order-block h3,.order-desk-block h4{margin:0 0 14px;font-size:1.2rem}
+.invoice-total{font-size:clamp(24px,4vw,34px);font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:-.025em}
+.receipt-state{display:inline-block;border-left:3px solid #9bc69b;background:#1d5039;padding:10px 14px;color:var(--ink);font-weight:700}
+.receipt-state.issue{border-color:#f0b77b;background:#634329}
+.receipt-form{display:grid;gap:16px;margin-top:16px}
+.receipt-form .btn{justify-self:start}.receipt-form textarea{resize:vertical;min-height:100px}
+.order-desk-block .form-grid{margin-top:16px}.order-desk-block .notice{overflow-wrap:anywhere}
+.account-order-block .btn{white-space:normal;text-align:center}.status-review input{width:auto;min-width:18px;min-height:18px}
