@@ -40,26 +40,26 @@ function illustration(ctx,type,x,y,w,h,theme){
 }
 function bigWord(ctx,word,x,y,w,theme,W){let size=Math.min(W*.13,155);ctx.font='700 '+size+'px Fraunces, Georgia, serif';while(ctx.measureText(word).width>w&&size>22){size-=2;ctx.font='700 '+size+'px Fraunces, Georgia, serif'}ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle=theme.dark;for(let i=6;i>=1;i--)ctx.fillText(word,x+i*.55,y+i*.85);ctx.fillStyle=PAPER;ctx.fillText(word,x,y);ctx.textAlign='left';}
 function drawSpread(canvas,topic,index,aspect){
- const H=1200,W=Math.round(H*aspect),half=W/2,T=THEMES[topic.id]||THEMES.markets;canvas.width=W;canvas.height=H;const c=canvas.getContext('2d');canvas._sourceRegions=[];const ref=index===topic.body.length,part=topic.body[index],pad=W*.055;const R=rng(index+topic.id.length*1234);
+ const L=topic.locale||{};const H=1200,W=Math.round(H*aspect),half=W/2,T=THEMES[topic.id]||THEMES.markets;canvas.width=W;canvas.height=H;const c=canvas.getContext('2d');canvas._sourceRegions=[];const ref=index===topic.body.length,part=topic.body[index],pad=W*.055;const R=rng(index+topic.id.length*1234);
  c.fillStyle=T.color;c.fillRect(0,0,W,H);const gr=c.createRadialGradient(W*.25,H*.25,10,W*.25,H*.25,W*.7);gr.addColorStop(0,'#ffffff66');gr.addColorStop(1,'#00000017');c.fillStyle=gr;c.fillRect(0,0,half,H);c.fillStyle=PAPER;c.fillRect(half,0,half,H);
  c.fillStyle=T.dark+'20';c.fillRect(0,H*.82,half,H*.18);
  for(let i=0;i<2500;i++){c.fillStyle=i%3===0?'#00000012':'#ffffff22';c.fillRect(R()*W,R()*H,1+R()*2,1+R()*2)}
  c.fillStyle=T.dark;c.font='600 '+Math.round(W*.016)+'px Inter, Arial';c.fillText('EXODUS  /  TRADE ATLAS',pad,H*.075);
- c.font='500 '+Math.round(W*.034)+'px Caveat, cursive';c.fillText(ref?'Explore further':'FIELD NOTES · '+String(index+1).padStart(2,'0'),pad,H*.155);
- bigWord(c,ref?'SOURCES':T.words[index],half/2,H*.32,half-pad*1.25,T,W);
+ c.font='500 '+Math.round(W*.034)+'px Caveat, cursive';c.fillText(ref?(L.further||'Explore further'):(L.field||'FIELD NOTES')+' · '+String(index+1).padStart(2,'0'),pad,H*.155);
+ bigWord(c,ref?(L.sources||'SOURCES'):(L.words?.[topic.id]?.[index]||T.words[index]),half/2,H*.32,half-pad*1.25,T,W);
  illustration(c,ref?'sources':T.icons[index],pad*.8,H*.37,half-pad*1.6,H*.39,T);
- c.font='500 '+Math.round(W*.018)+'px Inter, Arial';c.fillStyle=T.dark;const cap=ref?'Original source references':'Illustrative concept · not market data';for(const [j,l] of wrap(c,cap,half-pad*2).entries())c.fillText(l,pad,H*.873+j*W*.026);
+ c.font='500 '+Math.round(W*.018)+'px Inter, Arial';c.fillStyle=T.dark;const cap=ref?(L.original||'Original source references'):(L.illustrative||'Illustrative concept · not market data');for(const [j,l] of wrap(c,cap,half-pad*2).entries())c.fillText(l,pad,H*.873+j*W*.026);
  const rx=half+pad, rw=half-pad*2;
- c.fillStyle='#b38242';c.font='600 '+Math.round(W*.017)+'px Inter, Arial';c.fillText(ref?'READ THE SOURCES':'KEY POINT '+String(index+1).padStart(2,'0')+' / '+String(topic.body.length).padStart(2,'0'),rx,H*.093);
- let header=ref?'Keep researching.':part[0],size=Math.min(W*.055,92);
+ c.fillStyle='#b38242';c.font='600 '+Math.round(W*.017)+'px Inter, Arial';c.fillText(ref?(L.read||'READ THE SOURCES'):(L.key||'KEY POINT')+' '+String(index+1).padStart(2,'0')+' / '+String(topic.body.length).padStart(2,'0'),rx,H*.093);
+ let header=ref?(L.research||'Keep researching.'):part[0],size=Math.min(W*.055,92);
  c.font='600 '+size+'px Fraunces, Georgia, serif';let hs=wrap(c,header,rw);while(hs.length>3&&size>W*.041){size-=2;c.font='600 '+size+'px Fraunces, Georgia, serif';hs=wrap(c,header,rw)}
  c.fillStyle=INK;let yy=H*.197;hs.forEach(l=>{c.fillText(l,rx,yy);yy+=size*1.13});yy+=H*.047;
  c.strokeStyle='#b8a477';c.lineWidth=2;c.beginPath();c.moveTo(rx,yy);c.lineTo(rx+rw,yy);c.stroke();yy+=H*.072;
- let font=Math.min(W*.039,60),body=ref?'Check current requirements and trade statistics before committing to a shipment.':part[1];
+ let font=Math.min(W*.039,60),body=ref?(L.check||'Check current requirements and trade statistics before committing to a shipment.'):part[1];
  c.font='400 '+font+'px Inter, Arial';let ls=wrap(c,body,rw);while(yy+ls.length*font*1.36>H*(ref?.52:.86)&&font>W*(ref?.024:.029)){font-=1;c.font='400 '+font+'px Inter, Arial';ls=wrap(c,body,rw)}
  c.fillStyle='#30473e';for(const l of ls){c.fillText(l,rx,yy);yy+=font*1.36}
  if(ref){c.font='600 '+Math.round(W*.022)+'px Inter, Arial';let sy=Math.max(yy+H*.02,H*.60);sy=Math.min(sy,H*(.92-topic.sources.length*.107));for(let j=0;j<topic.sources.length;j++){canvas._sourceRegions.push({x:rx/W,y:sy/H,w:rw/W,h:.088});let label=topic.sources[j][0];let ss=wrap(c,label,rw-W*.04);rect(c,rx,sy,rw,H*.088,'#e5dac4','#bfad84',2,12);c.fillStyle=INK;c.font='600 '+Math.round(W*.020)+'px Inter, Arial';ss.slice(0,2).forEach((l,k)=>c.fillText(l,rx+W*.018,sy+H*.034+k*W*.023));c.fillText('↗',rx+rw-W*.027,sy+H*.065);sy+=H*.107}}
- else {c.fillStyle='#b38242';c.font='500 '+Math.round(W*.018)+'px Inter, Arial';c.fillText('NEXT POINT  →',rx,H*.92)}
+ else {c.fillStyle='#b38242';c.font='500 '+Math.round(W*.018)+'px Inter, Arial';c.fillText(L.next||'NEXT POINT  →',rx,H*.92)}
  c.fillStyle=T.dark;c.font='500 '+Math.round(W*.014)+'px Inter, Arial';c.fillText(String(index*2+1).padStart(2,'0'),pad,H*.958);c.textAlign='right';c.fillText(String(index*2+2).padStart(2,'0'),W-pad,H*.958);c.textAlign='left';
  c.globalCompositeOperation='destination-in';c.beginPath();c.roundRect(0,0,half,H,[H*.035,0,0,H*.035]);c.roundRect(half,0,half,H,[0,H*.035,H*.035,0]);c.fill();c.globalCompositeOperation='source-over';return canvas;
 }

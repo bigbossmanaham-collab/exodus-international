@@ -45,7 +45,7 @@ let active=null;
 function mount(root){
  if(active){active.dispose();active=null}
  const container=root?.querySelector('.atlas-reader');if(!container)return;
- const topic=tradeTopics.find(t=>t.id===container.dataset.topic);if(!topic)return;
+ const originalTopic=tradeTopics.find(t=>t.id===container.dataset.topic);if(!originalTopic)return;let topic=window.ExodusAtlasLocale?.topic(originalTopic)||originalTopic;
  const draw=window.ExodusBookDraw, theme=draw.THEMES[topic.id], total=topic.body.length+1,stage=container.querySelector('.atlas-stage'),host=container.querySelector('.atlas-canvas-host'),counter=container.querySelector('.atlas-counter'),prev=container.querySelector('.atlas-prev'),next=container.querySelector('.atlas-next'),dots=[...container.querySelectorAll('.atlas-dot')],hint=container.querySelector('.atlas-hint'),links=container.querySelector('.atlas-sources'),caption=container.querySelector('.atlas-status'),transcript=container.querySelector('.atlas-transcript');
  container.style.setProperty('--atlas-accent',theme.color);
  let canvas,engine=null,tex=[],aspect=1.6,index=0,target=0,turn=null,down=null,hold=0,frame=0,resizeTimer=0,disposed=false,w=1,h=1,size=1,ratio=1,px=0,py=0,tx=0,ty=0,bump=0,hover=0,seen=false,sourceOpen=false;
@@ -55,7 +55,7 @@ function mount(root){
  function fit(){const r=host.getBoundingClientRect();if(r.width<2||r.height<2)return;w=r.width;h=r.height;ratio=w/h;size=fitScale(aspect,ratio);const d=Math.min(2,devicePixelRatio||1);engine?.resize(Math.round(w*d),Math.round(h*d));render()}
  function resize(){fit();clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{const a=chooseAspect();if(a!==aspect&&!disposed){aspect=a;paint();fit()}},220)}
  function setup(T){if(disposed||engine)return;aspect=chooseAspect();paint();canvas=makeCanvas();try{engine=T?threeRenderer(canvas,tex,T):nativeRenderer(canvas,tex)}catch{canvas=makeCanvas();try{engine=nativeRenderer(canvas,tex)}catch{canvas=makeCanvas();engine=canvasRenderer(canvas,tex)}}container.dataset.renderer=engine.type;fit();stage.classList.add('ready');sync()}
- function updateText(){prev.disabled=index===0&&!turn;next.disabled=index===total-1&&!turn;counter.textContent=String(index+1).padStart(2,'0')+' / '+String(total).padStart(2,'0');dots.forEach((d,i)=>{d.classList.toggle('active',i===index);d.setAttribute('aria-current',i===index?'page':'false')});links.hidden=index!==total-1;caption.textContent=index===total-1?'Sources & further reading':topic.body[index][0];caption.setAttribute('aria-live','polite');if(seen)hint.classList.add('dismissed');if(transcript){let q=transcript.querySelector('.atlas-transcript-current');if(q)q.textContent=index<topic.body.length?topic.body[index][0]+' — '+topic.body[index][1]:'Sources and further reading are listed below.'}}
+ function updateText(){prev.disabled=index===0&&!turn;next.disabled=index===total-1&&!turn;counter.textContent=String(index+1).padStart(2,'0')+' / '+String(total).padStart(2,'0');dots.forEach((d,i)=>{d.classList.toggle('active',i===index);d.setAttribute('aria-current',i===index?'page':'false')});links.hidden=index!==total-1;caption.textContent=index===total-1?'Sources & further reading':originalTopic.body[index][0];caption.setAttribute('aria-live','polite');if(seen)hint.classList.add('dismissed');if(transcript){let q=transcript.querySelector('.atlas-transcript-current');if(q)q.textContent=index<topic.body.length?originalTopic.body[index][0]+' — '+originalTopic.body[index][1]:'Sources and further reading are listed below.'}}
  function sync(){updateText();render()}
  function render(){
   if(!engine||disposed)return;const t=turn?turn.t:0,dir=turn?.dir||1,to=turn?index+dir:index,angle=.07,phase=dir>0?t:1-t,shadow=.42*Math.sin(Math.PI*t),pages=[];
@@ -100,7 +100,9 @@ function mount(root){
  const fonts=Promise.race([document.fonts?.ready||Promise.resolve(),new Promise(r=>setTimeout(r,650))]);
  Promise.all([fonts,Promise.race([loadThree,new Promise(r=>setTimeout(()=>r(null),650))])]).then(([,T])=>setup(T)).catch(()=>setup(null));
  if(document.fonts)document.fonts.ready.then(()=>{if(!disposed&&engine){paint();fit()}}).catch(()=>{});
- function dispose(){disposed=true;cancelAnimationFrame(frame);clearTimeout(resizeTimer);ro.disconnect();window.removeEventListener('resize',resize);engine?.dispose();host.replaceChildren()}
+ function relocalize(){if(disposed)return;topic=window.ExodusAtlasLocale?.topic(originalTopic)||originalTopic;if(engine){paint();sync()}}
+ window.addEventListener('exodus:language',relocalize);
+ function dispose(){window.removeEventListener('exodus:language',relocalize);disposed=true;cancelAnimationFrame(frame);clearTimeout(resizeTimer);ro.disconnect();window.removeEventListener('resize',resize);engine?.dispose();host.replaceChildren()}
  active={dispose};return active;
 }
 window.ExodusTradeBook={mount,strip,fitScale,containPages};

@@ -175,6 +175,7 @@ async function authRoute(req,env,u){
 export default {async fetch(req,env){
  try{
   const u=new URL(req.url);
+  if(u.pathname==='/api/public-translation')return await publicTranslation(req,env,u);
   if(u.pathname.startsWith('/auth/'))return await authRoute(req,env,u);
   if(u.pathname.startsWith('/api/')){
    // Never trust caller-supplied identity headers; construct them only from the server-side session.

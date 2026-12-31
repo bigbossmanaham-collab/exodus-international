@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node cloudflare-build.mjs",
-    "test": "node cloudflare-build.mjs && node cloudflare-smoke.mjs && node resources-smoke.mjs",
+    "test": "node cloudflare-build.mjs && node cloudflare-smoke.mjs && node resources-smoke.mjs && node locale-smoke.mjs",
     "deploy": "wrangler deploy"
   }
 }
